@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Tokens de tema (claro) ── */
+:root {
+  --th-page: #f7f8fa;
+  --th-surface: #ffffff;
+  --th-surface-hover: #f3f5f8;
+  --th-surface-active: rgb(31 107 196 / 0.08);
+  --th-heading: #111827;
+  --th-body: #374151;
+  --th-muted: #6b7280;
+  --th-subtle: #9ca3af;
+  --th-border: #e5e7eb;
+  --th-border-soft: #f0f1f4;
+  /* Azul del logo para marca y gráficas; tono más oscuro para texto y botones (contraste AA) */
+  --th-brand: #2a78d6;
+  --th-primary: #1f6bc4;
+  --th-primary-hover: #1a5aa6;
+  --th-primary-contrast: #ffffff;
+  --th-good: #15803d;
+  --th-good-soft: #dcfce7;
+  --th-bad: #b91c1c;
+  --th-bad-soft: #fee2e2;
+  --th-neutral-soft: #eef0f3;
+  /* Rellenos con texto blanco encima (barras apiladas): contraste AA en ambos temas */
+  --th-good-fill: #15803d;
+  --th-bad-fill: #b91c1c;
+  --th-chart-grid: #eceef2;
+  color-scheme: light;
+}
+
+/* ── Tokens de tema (oscuro) ── */
+.dark {
+  --th-page: #0f1218;
+  --th-surface: #171b23;
+  --th-surface-hover: #1f2430;
+  --th-surface-active: rgb(110 168 240 / 0.14);
+  --th-heading: #f3f4f6;
+  --th-body: #d1d5db;
+  --th-muted: #9ca3af;
+  --th-subtle: #6b7280;
+  --th-border: #2a303c;
+  --th-border-soft: #222733;
+  --th-brand: #5598e7;
+  --th-primary: #6ea8f0;
+  --th-primary-hover: #8dbbf4;
+  --th-primary-contrast: #0b1220;
+  --th-good: #4ade80;
+  --th-good-soft: rgb(74 222 128 / 0.14);
+  --th-bad: #f87171;
+  --th-bad-soft: rgb(248 113 113 / 0.14);
+  --th-neutral-soft: #262c38;
+  --th-good-fill: #166534;
+  --th-bad-fill: #991b1b;
+  --th-chart-grid: #262c38;
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-page: var(--th-page);
+  --color-surface: var(--th-surface);
+  --color-surface-hover: var(--th-surface-hover);
+  --color-surface-active: var(--th-surface-active);
+  --color-heading: var(--th-heading);
+  --color-body: var(--th-body);
+  --color-muted: var(--th-muted);
+  --color-subtle: var(--th-subtle);
+  --color-line: var(--th-border);
+  --color-line-soft: var(--th-border-soft);
+  --color-brand: var(--th-brand);
+  --color-primary: var(--th-primary);
+  --color-primary-hover: var(--th-primary-hover);
+  --color-primary-contrast: var(--th-primary-contrast);
+  --color-good: var(--th-good);
+  --color-good-soft: var(--th-good-soft);
+  --color-bad: var(--th-bad);
+  --color-bad-soft: var(--th-bad-soft);
+  --color-neutral-soft: var(--th-neutral-soft);
+  --color-good-fill: var(--th-good-fill);
+  --color-bad-fill: var(--th-bad-fill);
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--th-page);
+  color: var(--th-body);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+.tabular { font-variant-numeric: tabular-nums; }

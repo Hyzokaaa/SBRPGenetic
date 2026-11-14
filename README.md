@@ -192,6 +192,18 @@ python app/report.py results/<fecha_hora>                         # informe en r
 python app/report.py results/<lanzamiento_A> results/<lanzamiento_B>   # compara configuraciones
 ```
 
+### Interfaz web (nueva, en construcción)
+Sustituirá a la interfaz de Streamlit; el diseño está en `docs/ui/propuesta-ui.md`. Tiene dos partes: `api/`
+(FastAPI, expone el núcleo) y `web/` (React 19, TypeScript, Vite y Tailwind). Por ahora incluye el Panorama.
+
+Para usarla, compila la interfaz una vez y arranca la API, que la sirve en `http://localhost:8000`:
+```bash
+cd web && npm install && npm run build && cd ..
+python -m uvicorn api.main:app --port 8000
+```
+Para desarrollar la interfaz con recarga automática, deja la API corriendo y ejecuta `npm run dev` en `web/`
+(abre `http://localhost:5173`; las llamadas a `/api` se redirigen a la API).
+
 ### Interfaz (laboratorio del algoritmo genético)
 Desde la raíz del proyecto, con las dependencias instaladas:
 ```bash
