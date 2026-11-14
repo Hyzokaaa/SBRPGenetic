@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import streamlit as st
 
 import common
@@ -11,6 +13,60 @@ def cached_problem(instance_label: str, assign_strategy: str):
 
 st.title("SBRPGenetic")
 st.caption("Laboratorio del algoritmo genético para el problema de ruteo de autobuses escolares (SBRP).")
+
+# Configuración recomendada: la mejor validada en las 120 instancias (ver README)
+RECOMMENDED = "config19"
+
+
+@st.cache_data(show_spinner=False)
+def recommended_status(summary_path: str, stamp: float):
+    """Cifras clave de la configuración recomendada en un lanzamiento (stamp invalida la caché si cambia)."""
+    from src.analysis import report
+    runs = report.load_runs([Path(summary_path).parent])
+    runs = runs[runs["config"] == RECOMMENDED]
+    table = report.per_instance(runs)
+    quality = report.quality(table).iloc[0]
+    references = report.against_references(table)
+    references = references[references["valor"] == "mejor de las semillas"].set_index("referencia")["diferencia_media"]
+    return quality.to_dict(), references.to_dict()
+
+
+def latest_launch_with(config: str):
+    """summary.csv más reciente que incluye la configuración, o None."""
+    for summary in sorted(common.RESULTS_DIR.glob("*/summary.csv"), key=lambda p: p.parent.name, reverse=True):
+        with open(summary, encoding="utf-8") as file:
+            if any(line.startswith(config + ",") for line in file):
+                return summary
+    return None
+
+
+summary_file = latest_launch_with(RECOMMENDED) if common.RESULTS_DIR.exists() else None
+with st.container(border=True):
+    st.markdown(f"**Estado actual · {RECOMMENDED}** (configuración recomendada)")
+    if summary_file is None:
+        st.caption(f"Aún no hay resultados de {RECOMMENDED} en results/. Genéralos con "
+                   f"`python app/main.py --configs {RECOMMENDED.removeprefix('config')} --runs 10` para ver aquí cómo "
+                   "se compara con el mejor valor conocido y con los trabajos anteriores.")
+    else:
+        quality, versus = recommended_status(str(summary_file), summary_file.stat().st_mtime)
+        from src.analysis.report import REFERENCES
+        cards = [
+            ("Gap medio", f"{quality['gap_medio_mejor']:+.2%}", "Diferencia media con el mejor valor conocido de cada "
+                                                                 "instancia (mejor de las semillas)."),
+            ("Gap mediano", f"{quality['gap_mediano_mejor']:+.2%}", "La mitad de las instancias está por debajo."),
+            ("Igualan / mejoran", f"{quality['igualan_mejor_conocido']} / {quality['nuevos_mejores']}",
+             f"Instancias que igualan o mejoran el mejor valor conocido, de {quality['instancias']}."),
+            ("Óptimos alcanzados", f"{quality['óptimos_alcanzados']} / {quality['óptimos_probados']}",
+             "Óptimos probados (MIP o cota inferior) que se alcanzan."),
+            ("Frente a Schittekat", f"{versus.get(REFERENCES['grasp_vnd'], float('nan')):+.2%}",
+             "Diferencia media con el GRASP+VND de Schittekat et al. (2013). Negativo = mejor."),
+            ("Frente a la tesis", f"{versus.get(REFERENCES['hill_climbing_2020'], float('nan')):+.2%}",
+             "Diferencia media con la tesis de Pérez Pérez (2020). Negativo = mejor."),
+        ]
+        for column, (label, value, help_text) in zip(st.columns(len(cards)), cards):
+            column.metric(label, value, help=help_text)
+        st.caption(f"Lanzamiento {summary_file.parent.name} · {int(quality['corridas'])} corridas. El informe completo "
+                   "se genera en «Resultados guardados» → «Informe».")
 
 PAGES = [
     ("views/live_run.py", "Ejecutar en vivo", "▶️",

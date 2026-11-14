@@ -1,5 +1,4 @@
 import json
-import os
 from pathlib import Path
 
 import pandas as pd
@@ -41,7 +40,7 @@ def levels_text(row, factors) -> str:
 
 
 # SBRP_RESULTS_DIR permite analizar resultados guardados en otra carpeta
-results_dir = Path(os.environ.get("SBRP_RESULTS_DIR", common.RESULTS_DIR))
+results_dir = common.results_dir()
 launches = sorted((p.parent for p in results_dir.rglob("grid.csv")), key=lambda p: p.name, reverse=True)
 if not launches:
     st.info("No hay experimentos de rejilla en results/. Lánzalos con `python app/grid.py` (ver README) y copia aquí "

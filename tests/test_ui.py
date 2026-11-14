@@ -35,6 +35,8 @@ def test_live_run_produces_a_feasible_result(app):
     next(b for b in app.sidebar.button if "Ejecutar" in b.label).click().run()
     assert exceptions(app) == []
     assert any("factible" in s.value for s in app.success)
+    # La configuración por defecto (la última) usa un portafolio de repartos y mejora la asignación
+    assert any("Reparto ganador" in c.value for c in app.caption)
 
 
 def test_operator_lab_applies_crossover_and_mutation(app):
@@ -80,7 +82,7 @@ def test_calibration_page_ranks_a_grid_launch(tmp_path, monkeypatch):
     metrics = {m.label: m.value for m in app_test.metric}
     assert metrics["Combinaciones"] == "2" and metrics["Bloques completos"] == "4"
     assert metrics["Mejor gap medio"] == "+10.0%"
-    assert any("Bcrc" in m.value for m in app_test.markdown)
+    assert any("BCRC" in m.value for m in app_test.markdown)
 
 
 def test_operator_families_do_not_mix():
@@ -88,7 +90,28 @@ def test_operator_families_do_not_mix():
     sys.path.insert(0, str(ROOT / "app" / "ui"))
     import common
     families = {family: set(common.operator_names(family))
-                for family in ("crossover", "mutation", "selection", "replacement", "diversity", "stop_assign")}
+                for family in ("crossover", "mutation", "selection", "replacement", "diversity", "stop_assign",
+                               "assignment_improvement")}
     names = [name for members in families.values() for name in members]
     assert len(names) == len(set(names)), "un operador aparece en dos familias"
     assert not any("ASSIGNMENT_IMPROVEMENT" in name for name in families["replacement"])
+
+
+def test_results_page_generates_the_launch_report(tmp_path, monkeypatch):
+    launch = tmp_path / "20260101_000000"
+    (launch / "config1" / "inst1-1s5-25-c25-w5").mkdir(parents=True)
+    rows = [{"config": "config1", "instance": "inst1-1s5-25-c25-w5", "run": run, "seed": run, "value": 141.01,
+             "feasible": True, "execution_time": 1.0, "assignment": "H_STUDENT_TO_FEWEST_STOPS_STRATEGY(school_weight=3.0)",
+             "assignment_changes": 1} for run in (1, 2)]
+    for name in ("summary.csv", "config1/inst1-1s5-25-c25-w5/run_1.csv", "config1/inst1-1s5-25-c25-w5/run_2.csv"):
+        with open(launch / name, "w", newline="", encoding="utf-8") as file:
+            writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows if name == "summary.csv" else [rows[0]])
+    monkeypatch.setenv("SBRP_RESULTS_DIR", str(tmp_path))
+    app_test = __import__("streamlit.testing.v1", fromlist=["AppTest"]).AppTest.from_file(APP, default_timeout=200).run()
+    app_test.switch_page("views/results.py").run()
+    assert exceptions(app_test) == []
+    next(b for b in app_test.button if b.label == "Generar informe").click().run()
+    assert exceptions(app_test) == []
+    assert (launch / "report" / "report.html").exists() and (launch / "report" / "report.md").exists()

@@ -34,7 +34,20 @@ with st.sidebar:
                             format_func=common.operator_label, key=f"{config_name}-{key}")
 
     with st.expander("Operadores", expanded=True):
-        stop_assign = operator_select("Asignación", "stop_assign_strategy", "stop_assign")
+        portfolio = base.get("stop_assign_portfolio")
+        if portfolio:
+            stop_assign = None
+            st.caption(f"Asignación: portafolio de {len(portfolio)} repartos (se ejecuta el algoritmo con cada uno y "
+                       "se queda el mejor): " + ", ".join(common.operator_label(common.spec_name(item))
+                                                         for item in portfolio) + ".")
+        else:
+            stop_assign = operator_select("Asignación", "stop_assign_strategy", "stop_assign")
+        improvement = operator_select("Mejora de la asignación", "assignment_improvement_operator",
+                                      "assignment_improvement")
+        rounds = st.number_input("Vueltas (algoritmo → mejora)", 1, 5, int(base.get("assignment_rounds", 1)),
+                                 key=f"{config_name}-rounds", disabled=improvement == "NO_ASSIGNMENT_IMPROVEMENT_OPERATOR",
+                                 help="Tras cada ejecución del algoritmo se mejora la asignación (cerrando o "
+                                      "sustituyendo paradas) y, si cambió algo, se vuelve a ejecutar con ella.")
         route_generator = operator_select("Generación de rutas", "route_generator_strategy", "route_generator")
         selection = operator_select("Selección", "selection_operator", "selection") if is_ga else None
         crossover = operator_select("Cruce", "crossover_operator", "crossover") if is_ga else None
@@ -89,7 +102,9 @@ def optional(convert, value):
 params = {
     "Instancia": common.instance_name(instance_label), "Configuración base": config_name,
     "Algoritmo": common.ALGORITHM_LABELS[algorithm],
-    "Asignación": common.operator_label(stop_assign), "Generación de rutas": common.operator_label(route_generator),
+    "Asignación": common.operator_label(stop_assign) if stop_assign else "Portafolio de la configuración",
+    "Mejora de la asignación": common.operator_label(improvement), "Vueltas": int(rounds),
+    "Generación de rutas": common.operator_label(route_generator),
     "Selección": optional(common.operator_label, selection), "Cruce": optional(common.operator_label, crossover),
     "Mutación": optional(common.operator_label, mutation), "Reemplazo": optional(common.operator_label, replacement),
     "Diversidad": optional(common.operator_label, diversity), "Población": int(population_size),
@@ -123,6 +138,7 @@ if run or replay_now:
         run_seed, run_label, run_params = int(seed), f"{config_name} · {common.instance_name(instance_label)}", params
         build_run_config = lambda: common.build_config(configs[config_name], instance_path, {
             "stop_assign_strategy": stop_assign, "route_generator_strategy": route_generator,
+            "assignment_improvement_operator": improvement, "assignment_rounds": int(rounds),
             "selection_operator": selection, "crossover_operator": crossover, "mutation_operator": mutation,
             "replacement_operator": replacement, "diversity_operator": diversity,
             "initial_population_size": int(population_size), "max_iter": int(max_iter),
@@ -193,6 +209,8 @@ if run or replay_now:
         "stop_reason": result[4], "stop_iteration": result[5], "history": pd.DataFrame(history),
         "label": run_label, "params": run_params, "max_stagnation": int(config.max_stagnation_iter),
         "algorithm": config.algorithm, "instance_path": config.instance_path,
+        "assignment_label": getattr(result[0], "assignment_label", None),
+        "assignment_changes": getattr(result[0], "assignment_changes", 0),
         "replay_of": replay if replay_now else None,
     }
     if replay_now:
@@ -235,6 +253,12 @@ c3.metric("Generaciones ejecutadas", run_data["stop_iteration"], help=f"Se detuv
 c4.metric("Tiempo", f"{run_data['time']:.1f} s")
 c5.metric("Rutas / buses", f"{len(solution.get_representation())}/{len(problem.vehicles)}" if solution else "—",
           help="Rutas de la mejor solución frente a buses disponibles.")
+if run_data.get("assignment_label") or run_data.get("assignment_changes"):
+    st.caption(" · ".join(part for part in [
+        f"Reparto ganador del portafolio: {common.operator_label(run_data['assignment_label'])}"
+        if run_data.get("assignment_label") else "",
+        f"Cambios en la asignación tras el algoritmo (paradas cerradas o sustituidas): {run_data['assignment_changes']}"
+        if run_data.get("assignment_changes") else ""] if part))
 if run_data["stop_reason"] == "stagnation":
     st.caption(f"Se detuvo por estancamiento: {run_data.get('max_stagnation', '')} generaciones seguidas sin mejorar.")
 else:

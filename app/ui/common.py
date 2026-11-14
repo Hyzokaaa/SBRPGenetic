@@ -5,6 +5,7 @@ instanciación de operadores y figuras de Plotly.
 import importlib
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from src.analysis import best_known
+from src.analysis.labels import OPERATOR_LABELS, operator_label  # noqa: F401 (usado por las páginas)
 from src.algorithm.genetic_algorithm.genetic_algorithm_config import GeneticAlgorithmConfig
 from src.operators.distance.distance_euclidean import EuclideanDistance
 from src.problems.problem_sbrp.algorithm.genetic_algorithm.operators_enum import Operators
@@ -28,6 +30,11 @@ logging.disable(logging.INFO)
 INSTANCES_DIR = ROOT / "data" / "instances"
 CONFIGS_DIR = ROOT / "src" / "problems" / "problem_sbrp" / "algorithm" / "genetic_algorithm"
 RESULTS_DIR = ROOT / "results"
+
+
+def results_dir() -> Path:
+    """Carpeta de resultados: SBRP_RESULTS_DIR si está definida (p. ej. en los tests) o results/."""
+    return Path(os.environ.get("SBRP_RESULTS_DIR", RESULTS_DIR))
 
 # Paleta (referencia de la guía de visualización): categórica en orden fijo, secuencial azul y neutros
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a"]
@@ -95,6 +102,7 @@ def operator_names(family: str):
         "stop_assign": [n for n in names if n.endswith("_STRATEGY") and "STUDENT" in n],
         "replacement": [n for n in names if "REPLACEMENT" in n and "ASSIGNMENT_IMPROVEMENT" not in n],
         "diversity": [n for n in names if "DIVERSITY" in n],
+        "assignment_improvement": [n for n in names if "ASSIGNMENT_IMPROVEMENT" in n],
     }
     return families[family]
 
@@ -124,8 +132,13 @@ def best_known_text(instance) -> str:
 ALGORITHM_LABELS = {"GA": "Algoritmo genético", "RANDOM_SEARCH": "Búsqueda aleatoria", "HILL_CLIMBING": "Escalada"}
 
 
-def operator_label(name: str) -> str:
-    return name.replace("_OPERATOR", "").replace("_SBRP", "").replace("_STRATEGY", "").replace("_", " ").title()
+def spec_name(spec) -> str:
+    """Nombre de un operador de la configuración, indicado por nombre o como {"name": ..., "params": {...}}."""
+    if isinstance(spec, dict):
+        params = ", ".join(f"{key}={value}" for key, value in spec.get("params", {}).items()
+                           if not isinstance(value, (dict, list)))
+        return f"{spec['name']}({params})" if params else spec["name"]
+    return spec
 
 
 def build_config(config_path, instance_path, overrides: dict) -> GeneticAlgorithmConfig:

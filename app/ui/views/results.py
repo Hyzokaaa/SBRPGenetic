@@ -1,10 +1,13 @@
 import ast
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 import common
 import widgets
@@ -186,7 +189,7 @@ def fmt(value, pattern="{:.2f}", empty="—"):
 
 # ------------------------- Carga y filtros -------------------------
 c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
-results_dir = c1.text_input("Carpeta de resultados", str(common.RESULTS_DIR),
+results_dir = c1.text_input("Carpeta de resultados", str(common.results_dir()),
                             help="Carpeta donde app/main.py crea un lanzamiento por ejecución (<fecha_hora>/config<N>/...). "
                                  "También se leen resultados antiguos con config<N>/ directamente en la carpeta.")
 if c2.button("Recargar", width="stretch", help="Vuelve a leer los CSV (por ejemplo, tras una nueva ejecución)."):
@@ -233,7 +236,7 @@ if filtered.empty:
     st.info("Ninguna corrida cumple los filtros: esas configuraciones no se ejecutaron sobre esas instancias.")
     st.stop()
 
-tab_summary, tab_runs, tab_detail = st.tabs(["Resumen", "Corridas", "Detalle de una corrida"])
+tab_summary, tab_runs, tab_detail, tab_report = st.tabs(["Resumen", "Corridas", "Detalle de una corrida", "Informe"])
 
 with tab_summary:
     if filtered["config"].nunique() > MAX_MATRIX_CONFIGS:
@@ -278,9 +281,13 @@ with tab_summary:
             st.caption("«Sin dato»: resultados antiguos sin columna de factibilidad. Revalídalos en «Detalle de una corrida».")
 
 with tab_runs:
-    columns = [c for c in ["config", "instancia", "corrida", "value", "mejor_conocido", "gap", "iteration", "execution_time", "stop_reason",
-                           "stop_iteration", "factibilidad", "violations"] if c in filtered]
-    st.dataframe(filtered[columns], hide_index=True, width="stretch", column_config={
+    shown = filtered.copy()
+    if "assignment" in shown:
+        shown["assignment"] = shown["assignment"].fillna("").map(lambda a: common.operator_label(a) if a else "")
+    columns = [c for c in ["config", "instancia", "corrida", "value", "mejor_conocido", "gap", "assignment",
+                           "assignment_changes", "iteration", "execution_time", "stop_reason", "stop_iteration",
+                           "factibilidad", "violations"] if c in shown]
+    st.dataframe(shown[columns], hide_index=True, width="stretch", column_config={
         "config": st.column_config.TextColumn("Configuración"),
         "instancia": st.column_config.TextColumn("Instancia"),
         "corrida": st.column_config.NumberColumn("Corrida"),
@@ -288,6 +295,10 @@ with tab_runs:
         "mejor_conocido": st.column_config.NumberColumn("Mejor conocido", format="%.2f"),
         "gap": st.column_config.NumberColumn("Gap", format="percent",
                                              help="Cuánto peor que el mejor valor conocido (0% = lo iguala)."),
+        "assignment": st.column_config.TextColumn("Reparto ganador",
+                                                  help="Asignación que ganó en el portafolio (vacío si se usó una sola)."),
+        "assignment_changes": st.column_config.NumberColumn(
+            "Cambios en la asignación", help="Paradas cerradas o sustituidas tras el algoritmo."),
         "iteration": st.column_config.NumberColumn("Generación de la mejor"),
         "execution_time": st.column_config.NumberColumn("Tiempo (s)", format="%.1f"),
         "stop_reason": st.column_config.TextColumn("Parada"),
@@ -358,3 +369,37 @@ with tab_detail:
 
     if isinstance(run.get("violations"), str) and run["violations"]:
         st.warning(f"Violaciones registradas en el CSV: {run['violations']}")
+
+with tab_report:
+    st.markdown("**Informe del lanzamiento**: calidad respecto al mejor valor conocido, comparación con Schittekat et al. "
+                "(2013) y la tesis de Pérez Pérez (2020) con la prueba de Wilcoxon, resultados por tipo de instancia y "
+                "nuevos mejores valores conocidos, en Markdown, HTML, PDF y CSV (lo mismo que `python app/report.py`).")
+    if launch == "Todos":
+        st.info("Elige un lanzamiento concreto en el selector de arriba para generar su informe.")
+    else:
+        launch_dir = Path(results_dir) / launch if launch != ROOT_LAUNCH else Path(results_dir)
+        report_dir = launch_dir / "report"
+        if not (launch_dir / "summary.csv").exists():
+            st.warning("Este lanzamiento no tiene summary.csv (no terminó o es anterior a los lanzamientos), así que no "
+                       "se puede generar su informe.")
+        else:
+            if st.button("Generar informe" if not (report_dir / "report.html").exists() else "Regenerar informe",
+                         type="primary"):
+                with st.spinner("Generando el informe (incluido el PDF)…"):
+                    done = subprocess.run([sys.executable, str(common.ROOT / "app" / "report.py"), str(launch_dir)],
+                                          cwd=common.ROOT, capture_output=True, text=True, encoding="utf-8")
+                if done.returncode != 0:
+                    st.error("No se pudo generar el informe:\n\n" + (done.stderr or done.stdout)[-1500:])
+                elif "No se generó el PDF" in done.stdout:
+                    st.warning("Informe generado sin PDF: no se encontró Edge, Chrome ni Chromium.")
+            if (report_dir / "report.html").exists():
+                st.caption(f"Archivos en {report_dir}")
+                d1, d2, d3 = st.columns(3)
+                for column, name, mime, label in ((d1, "report.pdf", "application/pdf", "Descargar PDF"),
+                                                  (d2, "report.html", "text/html", "Descargar HTML"),
+                                                  (d3, "report.md", "text/markdown", "Descargar Markdown")):
+                    if (report_dir / name).exists():
+                        column.download_button(label, (report_dir / name).read_bytes(), f"{launch}_{name}", mime,
+                                               width="stretch")
+                # El informe HTML es autocontenido (gráficas incluidas): se muestra tal cual
+                components.html((report_dir / "report.html").read_text(encoding="utf-8"), height=900, scrolling=True)
