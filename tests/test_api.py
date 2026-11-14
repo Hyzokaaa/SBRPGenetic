@@ -1,0 +1,60 @@
+import csv
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import create_app
+
+
+def write_launch(folder, config, rows):
+    folder.mkdir(parents=True)
+    with open(folder / "summary.csv", "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=["config", "instance", "run", "seed", "value", "feasible",
+                                                  "execution_time"])
+        writer.writeheader()
+        for instance, value in rows:
+            for run in (1, 2):
+                writer.writerow({"config": config, "instance": instance, "run": run, "seed": run,
+                                 "value": value * (1 + (run - 1) / 100), "feasible": True, "execution_time": 2.0})
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    # inst1 tiene óptimo probado 141.01; inst54, mejor conocido 185.06 (sin óptimo); inst113, 4511.55 (tesis)
+    write_launch(tmp_path / "20260101_000000", "config19",
+                 [("inst1-1s5-25-c25-w5", 141.01), ("inst54-7s20-100-c50-w20", 194.31),
+                  ("inst113-4s80-1600-c25-w5", 4400.0)])
+    write_launch(tmp_path / "20250101_000000", "config19", [("inst1-1s5-25-c25-w5", 150.0)])
+    write_launch(tmp_path / "20260201_000000", "config8", [("inst1-1s5-25-c25-w5", 160.0)])
+    monkeypatch.setenv("SBRP_RESULTS_DIR", str(tmp_path))
+    return TestClient(create_app())
+
+
+def test_meta_points_to_the_latest_launch_of_the_recommended_config(client):
+    meta = client.get("/api/meta").json()
+    assert meta["recommended_config"] == "config19" and meta["canonical_launch"] == "20260101_000000"
+    assert meta["operator_labels"]["BCRC_CROSSOVER_OPERATOR_SBRP"] == "BCRC" and meta["read_only"] is False
+
+
+def test_overview_summarizes_the_recommended_config(client):
+    data = client.get("/api/overview").json()
+    assert data["launch"] == {"id": "20260101_000000", "started": None, "instances": 3, "seeds": 2, "runs": 6}
+    quality = data["quality"]
+    assert (quality["reach_best_known"], quality["new_best"], quality["optimal_reached"]) == (2, 1, 1)
+    assert quality["gap_mean"] == pytest.approx((0 + (194.31 / 185.06 - 1) + (4400 / 4511.55 - 1)) / 3, abs=1e-4)
+    statuses = {item["name"].split("-")[0]: item["status"] for item in data["instances"]}
+    assert statuses == {"inst1": "optimal", "inst54": "above", "inst113": "new_best"}
+    assert [reference["name"].split(",")[0] for reference in data["references"]] == ["Schittekat et al. (2013)",
+                                                                                     "Pérez Pérez (2020)"]
+    assert [group["w"] for group in data["gap_by_w"]] == [5, 20]
+
+
+def test_overview_without_launches_explains_what_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setenv("SBRP_RESULTS_DIR", str(tmp_path / "vacío"))
+    response = TestClient(create_app()).get("/api/overview")
+    assert response.status_code == 404 and "config19" in response.json()["detail"]
+
+
+def test_read_only_mode(client, monkeypatch):
+    monkeypatch.setenv("SBRP_READ_ONLY", "1")
+    assert client.get("/api/meta").json()["read_only"] is True
