@@ -8,21 +8,37 @@ Los eventos llevan un número de secuencia (seq) para que la interfaz pueda reco
 import datetime as dt
 import json
 import multiprocessing
+import os
 import queue as queue_module
+import signal
+import subprocess
+import sys
 import threading
 import uuid
 from pathlib import Path
 
 from api import settings
-from api.services import solve_worker
+from api.services import batch_worker, report_worker, solve_worker
 
 FINAL = ("done", "failed", "cancelled")
-WORKERS = {"solve": solve_worker.solve}
+WORKERS = {"solve": solve_worker.solve, "report": report_worker.report, "batch": batch_worker.batch}
+PROGRESS_KEYS = ("phase", "generation", "best", "step", "done", "total", "elapsed", "remaining")
 SAVE_EVERY = 10  # eventos de progreso entre guardados del estado
 
 
 def now() -> str:
     return dt.datetime.now().isoformat(timespec="seconds")
+
+
+def kill_tree(pid: int):
+    """Termina un proceso y todos sus hijos (el lote ejecuta app/main.py con varios procesos)."""
+    try:
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=30)
+        else:
+            os.killpg(os.getpgid(pid), signal.SIGTERM)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 class JobManager:
@@ -31,6 +47,7 @@ class JobManager:
         self.jobs: dict = {}
         self.events: dict = {}
         self.processes: dict = {}
+        self.children: dict = {}  # pid de los procesos que lanza cada trabajo (app/main.py en los lotes)
         self.lock = threading.Lock()
         self._load()
 
@@ -96,10 +113,16 @@ class JobManager:
                 log.flush()
                 kind, data = event["type"], event["data"]
                 if kind == "start":
+                    job["launch_id"] = data.get("launch_id")
+                    job["progress"] = {key: data[key] for key in ("phases_total", "max_iter", "total") if key in data}
+                    if "pid" in data:
+                        self.children[job_id] = data["pid"]
+                    self._save(job)
+                elif kind == "launch":
                     job["launch_id"] = data["launch_id"]
-                    job["progress"] = {"phases_total": data["phases_total"], "max_iter": data["max_iter"]}
+                    self._save(job)
                 elif kind in ("phase", "progress"):
-                    job["progress"].update({key: data[key] for key in ("phase", "generation", "best", "step") if key in data})
+                    job["progress"].update({key: data[key] for key in PROGRESS_KEYS if key in data})
                     since_save += 1
                     if since_save >= SAVE_EVERY or kind == "phase":
                         self._save(job)
@@ -115,6 +138,8 @@ class JobManager:
             log.close()
 
     def _finish(self, job: dict, status: str, error: str = None):
+        if job["status"] in FINAL:      # p. ej., un trabajo detenido cuyo proceso informa después de un error
+            return
         job.update(status=status, finished_at=now(), error=error)
         self._save(job)
 
@@ -122,6 +147,8 @@ class JobManager:
         job = self.jobs[job_id]
         if job["status"] in FINAL:
             return job
+        if job_id in self.children:
+            kill_tree(self.children.pop(job_id))
         process = self.processes.get(job_id)
         if process is not None and process.is_alive():
             process.terminate()
@@ -145,7 +172,7 @@ class JobManager:
         last = lambda kind: next((e for e in reversed(events) if e["type"] == kind), None)  # noqa: E731
         start = last("start")
         return {"job": self.jobs[job_id],
-                "labels": start["data"]["labels"] if start else [],
+                "labels": start["data"].get("labels", []) if start else [],
                 "phases": [e["data"] for e in events if e["type"] == "phase"],
                 "progress": [e["data"] for e in events if e["type"] == "progress"],
                 "best": last("best")["data"] if last("best") else None,

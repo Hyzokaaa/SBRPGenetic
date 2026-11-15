@@ -28,3 +28,33 @@ def meta():
         "read_only": settings.read_only(),
         "commit": git_commit(),
     }
+
+
+REFERENCE_INFO = [
+    {"key": "mip", "name": "Óptimos del MIP", "authors": "Schittekat, Kinable, Sörensen, Sevaux, Spieksma y Springael (2013)",
+     "detail": "Modelo entero resuelto con CPLEX en 2 h; solo termina en las instancias pequeñas.", "used": True},
+    {"key": "lower_bound", "name": "Cotas inferiores", "authors": "Schittekat et al. (2013)",
+     "detail": "Por generación de columnas; si son enteras o coinciden con una solución, prueban el óptimo.", "used": True},
+    {"key": "grasp_vnd", "name": "GRASP+VND", "authors": "Schittekat et al. (2013)",
+     "detail": "Metaheurística de referencia del benchmark (instancias 1-112).", "used": True},
+    {"key": "hill_climbing_2020", "name": "Escalada de mejor ascenso", "authors": "Pérez Pérez (2020), tesis",
+     "detail": "Trabajo previo de esta línea; único valor publicado en las instancias 113-120.", "used": True},
+    {"key": "eda_2016", "name": "EDA", "authors": "Pérez-Rodríguez y Hernández-Aguirre (2016)",
+     "detail": "No se usa como referencia: en 12 instancias queda por debajo de óptimos probados.", "used": False},
+]
+
+
+@router.get("/references")
+def references():
+    """Trabajos anteriores con su fuente, cuántas instancias cubren y de dónde sale el mejor valor conocido."""
+    from src.analysis import best_known
+    records = best_known.load()
+    sources = {}
+    for record in records.values():
+        sources[record["source"]] = sources.get(record["source"], 0) + 1
+    return {
+        "instances": len(records), "optimal": sum(1 for record in records.values() if record["optimal"]),
+        "best_known_sources": sources,
+        "references": [{**info, "instances": sum(1 for record in records.values() if record.get(info["key"]) not in (None, ""))}
+                       for info in REFERENCE_INFO],
+    }

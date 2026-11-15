@@ -42,11 +42,27 @@ def instance_geometry(name: str) -> dict:
     data = FileDataInputSBRP(str(instance_path(name))).conform()
     reference = best_known.reference(name) or {}
     return {**instance_features(name),
+            "fleet": data.sbrp_vehicles, "walk_distance": data.sbrp_walk_distance,
             "school": list(data.sbrp_school_coordinates),
             "stops": [{"id": index + 1, "x": x, "y": y} for index, (x, y) in enumerate(data.sbrp_stops_coordinates)],
             "students": [[x, y] for x, y in data.sbrp_student_coordinates],
             "best_known": reference.get("best_known"), "optimal": reference.get("optimal", False),
-            "best_known_source": reference.get("source")}
+            "best_known_source": reference.get("source"), "references": references(name)}
+
+
+REFERENCE_COLUMNS = ("lower_bound", "mip", "grasp_vnd", "hill_climbing_2020", "eda_2016")
+
+
+def references(name: str) -> dict:
+    """Valores publicados de la instancia (cota inferior, MIP, GRASP+VND, tesis y EDA); None si no hay."""
+    reference = best_known.reference(name) or {}
+    values = {}
+    for column in REFERENCE_COLUMNS:
+        try:
+            values[column] = float(reference.get(column) or "")
+        except ValueError:
+            values[column] = None
+    return values
 
 
 # ------------------------- Configuraciones -------------------------
@@ -82,6 +98,19 @@ def describe(data: dict) -> dict:
             "portfolio": [spec_label(item) for item in portfolio] if portfolio else []}
 
 
+def canonical_result(name: str):
+    """Calidad de la configuración en su lanzamiento canónico (el batch más reciente que la incluye), o None."""
+    from api.services import launches
+    from api.services.serialize import quality
+    from src.analysis import report
+    launch = launches.canonical_launch(name)
+    if launch is None:
+        return None
+    table = launches.table(launch)
+    table = table[table["etiqueta"] == name]
+    return {"launch": launch.name, "seeds": int(table["corridas"].max()), **quality(report.quality(table).iloc[0])}
+
+
 def configs() -> list:
     rows = []
     for path in settings.CONFIGS_DIR.glob("config*.json"):
@@ -92,5 +121,86 @@ def configs() -> list:
         rows.append({"name": path.stem, "number": int(path.stem[6:]),
                      "recommended": path.stem == settings.RECOMMENDED_CONFIG,
                      "algorithm": data.get("algorithm", "GA"), "population": data.get("initial_population_size"),
-                     "max_iter": data.get("max_iter"), "description": describe(data)})
+                     "max_iter": data.get("max_iter"), "description": describe(data),
+                     "result": canonical_result(path.stem)})
     return sorted(rows, key=lambda row: row["number"])
+
+
+# ------------------------- Resultados -------------------------
+def batch_launches() -> list:
+    """Lanzamientos de tipo batch (evalúan configuraciones del repositorio sobre varias instancias)."""
+    from api.services import launches
+    return [launch for launch in launches.launch_dirs() if launches.launch_type(launch) == "batch"]
+
+
+def instances_with_results(config: str = None, launch_id: str = None):
+    """
+    Instancias con nuestro mejor valor y su gap en un lanzamiento (por defecto, el canónico de la configuración
+    recomendada). Devuelve (filas, configuración, lanzamiento o None).
+    """
+    from api.services import launches
+    from api.services.serialize import clean, status
+    config = config or settings.RECOMMENDED_CONFIG
+    launch = launches.find(launch_id) if launch_id else launches.canonical_launch(config)
+    results = {}
+    if launch is not None:
+        table = launches.table(launch)
+        for _, row in table[table["etiqueta"] == config].iterrows():
+            results[row["instance"]] = {"best": clean(row["mejor"]), "mean": clean(row["media"]),
+                                        "gap": clean(row["gap_mejor"]), "runs": clean(row["corridas"]),
+                                        "time": clean(row["tiempo"]), "status": status(row["gap_mejor"], row["optimal"])}
+    rows = [{**row, "source": (best_known.reference(row["name"]) or {}).get("source"),
+             **results.get(row["name"], {"best": None, "mean": None, "gap": None, "runs": 0, "time": None,
+                                         "status": "unknown"})} for row in instances()]
+    return rows, config, launch
+
+
+def instance_results(name: str) -> list:
+    """Nuestro mejor valor y gap en la instancia en cada lanzamiento batch y configuración que la incluyen."""
+    from api.services import launches
+    from api.services.serialize import clean, status
+    rows = []
+    for launch in batch_launches():
+        table = launches.table(launch)
+        for _, row in table[table["instance"] == name].iterrows():
+            rows.append({"launch": launch.name, "config": row["etiqueta"], "best": clean(row["mejor"]),
+                         "mean": clean(row["media"]), "gap": clean(row["gap_mejor"]),
+                         "gap_mean": clean(row["gap_media"]), "runs": clean(row["corridas"]),
+                         "time": clean(row["tiempo"]), "status": status(row["gap_mejor"], row["optimal"])})
+    return rows
+
+
+def read_config(name: str) -> dict:
+    with open(settings.CONFIGS_DIR / f"{name}.json", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def config_results(name: str) -> list:
+    """Calidad de la configuración en cada lanzamiento batch en que aparece (del más reciente al más antiguo)."""
+    from api.services import launches
+    from api.services.serialize import quality
+    from src.analysis import report
+    rows = []
+    for launch in batch_launches():
+        if name not in launches.configs_in(launch):
+            continue
+        table = launches.table(launch)
+        table = table[table["etiqueta"] == name]
+        rows.append({"launch": launch.name, "seeds": int(table["corridas"].max()),
+                     **quality(report.quality(table).iloc[0])})
+    return rows
+
+
+def differences(data: dict, base: dict) -> list:
+    """Parámetros que difieren de la configuración de referencia (claves de primer nivel)."""
+    keys = list(dict.fromkeys([*base, *data]))
+    return [{"key": key, "value": data.get(key), "base": base.get(key)} for key in keys if data.get(key) != base.get(key)]
+
+
+def config_detail(name: str) -> dict:
+    data = read_config(name)
+    base = read_config(settings.RECOMMENDED_CONFIG) if config_exists(settings.RECOMMENDED_CONFIG) else {}
+    summary = next(row for row in configs() if row["name"] == name)
+    return {**summary, "json": data, "base": settings.RECOMMENDED_CONFIG,
+            "differences": [] if name == settings.RECOMMENDED_CONFIG else differences(data, base),
+            "results": config_results(name)}

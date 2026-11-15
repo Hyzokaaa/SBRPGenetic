@@ -133,6 +133,17 @@ def worst(table: pd.DataFrame, count: int = 10) -> pd.DataFrame:
             [["etiqueta", "instance", "mejor", "best_known", "gap_mejor", "optimal", "w"]])
 
 
+def holm(p_values) -> list:
+    """p-valores ajustados por Holm (comparaciones múltiples), en el mismo orden; NaN se mantiene."""
+    values = list(p_values)
+    order = sorted((index for index, value in enumerate(values) if value == value), key=lambda index: values[index])
+    adjusted, running = list(values), 0.0
+    for position, index in enumerate(order):
+        running = max(running, min(1.0, (len(order) - position) * values[index]))
+        adjusted[index] = running
+    return adjusted
+
+
 def between_configs(table: pd.DataFrame) -> pd.DataFrame:
     """Comparación por pares de configuraciones sobre sus instancias comunes (mejor de las semillas)."""
     labels = list(dict.fromkeys(table["etiqueta"]))
