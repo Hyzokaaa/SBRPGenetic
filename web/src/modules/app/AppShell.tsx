@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import { useAppData } from '../shared/appDataContext'
 import { NAVIGATION } from './navigation'
 
 const THEME_KEY = 'sbrp-theme'
@@ -17,6 +18,8 @@ function storedTheme(): 'light' | 'dark' {
 /** Armazón de la aplicación: menú lateral agrupado y contenido de la página. */
 export function AppShell() {
   const [theme, setTheme] = useState(storedTheme)
+  const { jobs, meta } = useAppData()
+  const running = jobs.filter((job) => job.status === 'running').length
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -50,12 +53,16 @@ export function AppShell() {
                   }
                 >
                   {item.label}
+                  {item.to === '/trabajos' && running > 0 && (
+                    <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-contrast"
+                      aria-label={`${running} trabajos en curso`}>{running}</span>
+                  )}
                 </NavLink>
               ))}
             </div>
           ))}
         </nav>
-        <div className="border-t border-line px-5 py-3">
+        <div className="flex items-center justify-between border-t border-line px-5 py-3">
           <button
             type="button"
             onClick={() => setTheme((value) => (value === 'dark' ? 'light' : 'dark'))}
@@ -63,6 +70,7 @@ export function AppShell() {
           >
             {theme === 'dark' ? '☀ Tema claro' : '☾ Tema oscuro'}
           </button>
+          {meta?.commit && <span className="text-[11px] text-subtle" title="Versión del código">{meta.commit}</span>}
         </div>
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-10">

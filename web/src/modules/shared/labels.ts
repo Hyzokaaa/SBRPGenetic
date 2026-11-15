@@ -1,0 +1,18 @@
+const PARAMETER_LABELS: Record<string, string> = {
+  school_weight: 'peso escuela', neighbors: 'vecinas', random_probability: 'p', pressure: 'presión',
+  stagnation: 'k', fraction: 'fracción',
+}
+
+/**
+ * Nombre legible de un operador del enumerado, con sus parámetros si los lleva
+ * («H_STUDENT_TO_FEWEST_STOPS_STRATEGY(school_weight=1.0)» → «Mínimas paradas (peso escuela 1.0)»).
+ * labels viene de /api/meta.
+ */
+export function operatorLabel(spec: string | null | undefined, labels: Record<string, string>) {
+  if (!spec) return '—'
+  const [base, params] = spec.split('(')
+  const name = labels[base] ?? base.replace(/_OPERATOR|_SBRP|_STRATEGY/g, '').replace(/_/g, ' ').toLowerCase()
+  if (!params) return name
+  const pairs = params.replace(/\)$/, '').split(', ').filter((part) => part.includes('=')).map((part) => part.split('='))
+  return `${name} (${pairs.map(([key, value]) => `${PARAMETER_LABELS[key] ?? key} ${value}`).join(', ')})`
+}

@@ -1,0 +1,73 @@
+import { Link, useNavigate } from 'react-router'
+import { postJson } from '../shared/api'
+import { useAppData } from '../shared/appDataContext'
+import { DataTable, type Column } from '../shared/components/DataTable'
+import { PageHeader } from '../shared/components/PageHeader'
+import { EmptyState } from '../shared/components/States'
+import { fixed, instanceShort, launchDate, signedPercent } from '../shared/format'
+import type { Job, JobStatus } from '../shared/types'
+
+const STATUS: Record<JobStatus, { label: string; className: string }> = {
+  running: { label: '● En curso', className: 'text-primary' },
+  done: { label: '✓ Terminado', className: 'text-good' },
+  failed: { label: '✕ Falló', className: 'text-bad' },
+  cancelled: { label: '■ Detenido', className: 'text-muted' },
+}
+
+function duration(job: Job) {
+  const end = job.finished_at ? new Date(job.finished_at) : new Date()
+  const seconds = Math.max(0, Math.round((end.getTime() - new Date(job.started_at).getTime()) / 1000))
+  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+}
+
+function progressText(job: Job) {
+  if (job.status !== 'running') return '—'
+  const { phase, phases_total: total, generation, max_iter: maxIter } = job.progress
+  if (phase == null) return 'preparando…'
+  return `reparto ${phase + 1}/${total ?? 1} · gen. ${generation ?? 0}/${maxIter ?? '?'}`
+}
+
+export function JobsPage() {
+  const navigate = useNavigate()
+  const { jobs, refreshJobs } = useAppData()
+  const open = (job: Job) =>
+    navigate(`/resolver?instancia=${job.params.instance}&config=${job.params.config}&semilla=${job.params.seed}&trabajo=${job.id}`)
+
+  const columns: Column<Job>[] = [
+    { key: 'status', header: 'Estado', render: (job) => <span className={`font-medium ${STATUS[job.status].className}`}>{STATUS[job.status].label}</span> },
+    { key: 'what', header: 'Trabajo', render: (job) => (
+      <span><span className="font-medium text-heading">Resolver {instanceShort(job.params.instance)}</span>
+        <span className="text-muted"> · {job.params.config} · semilla {job.params.seed}</span></span>) },
+    { key: 'progress', header: 'Progreso', render: progressText },
+    { key: 'started', header: 'Inicio', render: (job) => new Date(job.started_at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) },
+    { key: 'duration', header: 'Duración', numeric: true, render: duration },
+    { key: 'result', header: 'Resultado', numeric: true, render: (job) =>
+      job.result ? `${fixed(job.result.fitness)} (${signedPercent(job.result.gap)})` : job.error ? <span className="text-bad">{job.error.slice(0, 60)}</span> : '—' },
+    { key: 'actions', header: '', render: (job) => (
+      <span className="flex justify-end gap-3 text-xs font-medium" onClick={(event) => event.stopPropagation()}>
+        {job.status === 'running' && (
+          <button type="button" className="text-bad hover:underline"
+            onClick={() => postJson(`/api/jobs/${job.id}/cancel`).finally(refreshJobs)}>Detener</button>
+        )}
+        {job.launch_id && job.status === 'done' && (
+          <Link to={`/lanzamientos/${job.launch_id}`} className="text-primary hover:underline">Lanzamiento {launchDate(job.launch_id)}</Link>
+        )}
+      </span>) },
+  ]
+
+  return (
+    <>
+      <PageHeader title="Trabajos" objective="Las ejecuciones en curso y terminadas; siguen aunque cambies de página" />
+      {jobs.length === 0 ? (
+        <EmptyState title="Aún no hay trabajos" action={
+          <Link to="/resolver" className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-contrast hover:bg-primary-hover">
+            Resolver una instancia
+          </Link>}>
+          Cada vez que resuelves una instancia se crea un trabajo; aquí puedes seguirlo, detenerlo y abrir su resultado.
+        </EmptyState>
+      ) : (
+        <DataTable rows={jobs} columns={columns} rowKey={(job) => job.id} onRowClick={open} />
+      )}
+    </>
+  )
+}

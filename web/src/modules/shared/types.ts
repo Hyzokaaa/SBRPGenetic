@@ -62,3 +62,92 @@ export interface Overview {
   instances: OverviewInstance[]
   gap_by_w: GapDistribution[]
 }
+
+export interface InstanceSummary {
+  name: string
+  number: number
+  stops: number
+  students: number
+  capacity: number
+  w: number
+  best_known: number | null
+  optimal: boolean
+}
+
+export interface InstanceGeometry {
+  name: string
+  number: number
+  capacity: number
+  w: number
+  school: [number, number]
+  stops: { id: number; x: number; y: number }[]
+  students: [number, number][]
+  best_known: number | null
+  optimal: boolean
+  best_known_source: string | null
+}
+
+export interface ConfigSummary {
+  name: string
+  number: number
+  recommended: boolean
+  algorithm: string
+  population: number
+  max_iter: number
+  description: { assignment: string; search: string; improvement: string | null; budget: string; portfolio: string[] }
+}
+
+export type JobStatus = 'running' | 'done' | 'failed' | 'cancelled'
+
+export interface JobResult {
+  launch_id: string
+  fitness: number
+  gap: number | null
+  best_known: number | null
+  feasible: boolean
+  assignment: string | null
+  assignment_changes: number
+  time: number
+}
+
+export interface Job {
+  id: string
+  type: 'solve'
+  params: { instance: string; config: string; seed: number; overrides: Record<string, number> }
+  status: JobStatus
+  created_at: string
+  started_at: string
+  finished_at: string | null
+  progress: { phases_total?: number; max_iter?: number; phase?: number; generation?: number; best?: number | null; step?: number }
+  launch_id: string | null
+  error: string | null
+  result: JobResult | null
+}
+
+export interface ProgressEvent {
+  step: number
+  phase: number
+  generation: number
+  best: number | null
+  population_best: number | null
+  mean: number | null
+  feasible: number
+  diversity: number
+}
+
+export interface BestSolution {
+  fitness: number
+  phase: number
+  routes: number[][]
+  loads: Record<string, number>
+  final?: boolean
+}
+
+export interface JobSnapshot {
+  job: Job
+  labels: string[]
+  phases: { phase: number; label: string | null }[]
+  progress: ProgressEvent[]
+  best: BestSolution | null
+  seq: number
+}

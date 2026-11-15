@@ -22,9 +22,9 @@ export const NAVIGATION: NavGroup[] = [
   {
     label: 'Ejecutar',
     items: [
-      { to: '/resolver', label: 'Resolver', objective: 'Resolver una instancia y ver cómo evoluciona', phase: 4 },
+      { to: '/resolver', label: 'Resolver', objective: 'Resolver una instancia y ver cómo evoluciona' },
       { to: '/comparar', label: 'Comparar', objective: 'Comparar configuraciones con rigor estadístico', phase: 6 },
-      { to: '/trabajos', label: 'Trabajos', objective: 'Seguir las ejecuciones en curso y terminadas', phase: 4 },
+      { to: '/trabajos', label: 'Trabajos', objective: 'Seguir las ejecuciones en curso y terminadas' },
     ],
   },
   {

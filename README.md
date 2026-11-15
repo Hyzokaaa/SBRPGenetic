@@ -194,7 +194,8 @@ python app/report.py results/<lanzamiento_A> results/<lanzamiento_B>   # compara
 
 ### Interfaz web (nueva, en construcción)
 Sustituirá a la interfaz de Streamlit; el diseño está en `docs/ui/propuesta-ui.md`. Tiene dos partes: `api/`
-(FastAPI, expone el núcleo) y `web/` (React 19, TypeScript, Vite y Tailwind). Por ahora incluye el Panorama.
+(FastAPI, expone el núcleo) y `web/` (React 19, TypeScript, Vite y Tailwind). Por ahora incluye el Panorama,
+Resolver (el algoritmo evoluciona en vivo; cada ejecución se guarda como un lanzamiento) y Trabajos.
 
 Para usarla, compila la interfaz una vez y arranca la API, que la sirve en `http://localhost:8000`:
 ```bash
