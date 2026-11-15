@@ -264,13 +264,17 @@ def batch(args):
 
     jobs = []
     for config_name in config_files:
-        for instance in instances:
+        for index, instance in enumerate(instances):
             for run in range(1, args.runs + 1):
-                jobs.append({"config": config_name, "instance": instance.stem, "run": run,
-                             "seed": args.seed + len(jobs)})
+                # Con semillas comunes, todas las configuraciones usan la misma semilla en cada instancia y corrida
+                # (comparación pareada); si no, cada corrida del lanzamiento tiene su propia semilla
+                seed = args.seed + index * args.runs + run - 1 if args.common_seeds else args.seed + len(jobs)
+                jobs.append({"config": config_name, "instance": instance.stem, "run": run, "seed": seed})
 
+    seeds = sorted({job["seed"] for job in jobs})
     print(f"{len(config_files)} configuraciones × {len(instances)} instancias × {args.runs} corridas = {len(jobs)} "
-          f"ejecuciones con {args.workers} procesos (semillas {args.seed}–{args.seed + len(jobs) - 1})")
+          f"ejecuciones con {args.workers} procesos (semillas {seeds[0]}–{seeds[-1]}"
+          f"{', comunes a todas las configuraciones' if args.common_seeds else ''})")
     if args.dry_run:
         for instance in instances:
             print(f"  {relative_to_root(instance)}")
@@ -285,8 +289,8 @@ def batch(args):
             configs[config_name]["initial_population_size"] = args.population
         if args.max_iter is not None:
             configs[config_name]["max_iter"] = args.max_iter
-    session, manifest = create_session(args, configs, instances, jobs)
-    print(f"Resultados en {relative_to_root(session)}")
+    session, manifest = create_session(args, configs, instances, jobs, extra={"job_id": args.job} if args.job else None)
+    print(f"Resultados en {relative_to_root(session)}", flush=True)
     execute_session(session, manifest, jobs, args)
 
 
@@ -382,6 +386,11 @@ def parse_args():
     parser.add_argument("--runs", type=int, default=1, help="Corridas por configuración e instancia")
     parser.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1), help="Procesos en paralelo")
     parser.add_argument("--seed", type=int, default=1, help="Semilla base (cada corrida usa base + índice)")
+    parser.add_argument("--common-seeds", action="store_true",
+                        help="Misma semilla para todas las configuraciones en cada instancia y corrida (comparación "
+                             "pareada, como en app/grid.py)")
+    parser.add_argument("--source", default="console", help=argparse.SUPPRESS)
+    parser.add_argument("--job", help=argparse.SUPPRESS)
     parser.add_argument("--output", default="results", help="Carpeta donde se crea la carpeta del lanzamiento")
     parser.add_argument("--log-level", default="WARNING", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     parser.add_argument("--no-images", action="store_true", help="No guardar la imagen de cada corrida")
