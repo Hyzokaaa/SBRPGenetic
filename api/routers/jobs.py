@@ -1,13 +1,13 @@
 """Trabajos: lanzar, listar, consultar, cancelar y seguir en vivo (WebSocket)."""
 import asyncio
 import os
-from typing import List, Literal, Optional, Union
+from typing import Dict, List, Literal, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 from api import settings
-from api.services import catalog, launches
+from api.services import catalog, lab, launches
 from api.services.jobs import FINAL
 
 router = APIRouter()
@@ -19,12 +19,20 @@ class Overrides(BaseModel):
     max_stagnation_iter: Optional[int] = Field(None, ge=1, le=10000)
 
 
+# Operadores que se pueden cambiar al resolver: clave de la configuración → familia de operadores
+OPERATOR_KEYS = {"stop_assign_strategy": "assignment", "route_generator_strategy": "route_generator",
+                 "selection_operator": "selection", "crossover_operator": "crossover", "mutation_operator": "mutation",
+                 "replacement_operator": "replacement", "diversity_operator": "diversity",
+                 "assignment_improvement_operator": "assignment_improvement"}
+
+
 class SolveRequest(BaseModel):
     type: Literal["solve"] = "solve"
     instance: str
     config: str
     seed: int = Field(1, ge=0, le=10 ** 6)
     overrides: Overrides = Overrides()
+    operators: Dict[str, str] = {}
 
 
 class ReportRequest(BaseModel):
@@ -40,6 +48,51 @@ class BatchRequest(BaseModel):
     seeds: int = Field(10, ge=1, le=30)
     workers: int = Field(2, ge=1, le=64)
     seed: int = Field(1, ge=0, le=10 ** 6)
+
+
+# Factores de una rejilla (los de app/grid.py)
+GRID_FACTORS = {key: family for key, family in OPERATOR_KEYS.items() if key != "assignment_improvement_operator"}
+MAX_GRID_RUNS = 50000
+
+
+class GridRequest(BaseModel):
+    type: Literal["grid"]
+    base: str
+    factors: Dict[str, List[str]] = Field(min_length=1)
+    instances: Optional[List[str]] = Field(None, min_length=1)
+    seeds: int = Field(2, ge=1, le=10)
+    workers: int = Field(2, ge=1, le=64)
+    population: int = Field(100, ge=4, le=1000)
+    max_iter: int = Field(50, ge=1, le=1000)
+    seed: int = Field(1, ge=0, le=10 ** 6)
+
+
+def check_population(config: str, population: Optional[int]):
+    """La selección por torneo necesita al menos tantos individuos como el tamaño del torneo."""
+    tournament = catalog.read_config(config).get("tournament_size")
+    if population is not None and tournament and population < tournament:
+        raise HTTPException(422, f"La población ({population}) debe ser al menos el tamaño del torneo de {config} ({tournament}).")
+
+
+def validate_grid(body: GridRequest) -> tuple:
+    """Comprueba la base, los factores y sus niveles; devuelve (instancias, combinaciones)."""
+    if not catalog.config_exists(body.base):
+        raise HTTPException(422, f"No existe la configuración {body.base}.")
+    check_population(body.base, body.population)
+    families = lab.families()
+    combinations = 1
+    for key, levels in body.factors.items():
+        if key not in GRID_FACTORS:
+            raise HTTPException(422, f"{key} no es un factor de la rejilla.")
+        unknown = [name for name in levels if name not in families[GRID_FACTORS[key]]]
+        if not levels or unknown or len(set(levels)) != len(levels):
+            raise HTTPException(422, f"Niveles no válidos para {key}: {', '.join(unknown) or 'vacíos o repetidos'}.")
+        combinations *= len(levels)
+    instances = validate_batch(BatchRequest(type="batch", configs=[body.base], instances=body.instances, seeds=1))
+    runs = combinations * len(instances) * body.seeds
+    if runs > MAX_GRID_RUNS:
+        raise HTTPException(422, f"Son {runs} corridas; el máximo desde la interfaz es {MAX_GRID_RUNS}.")
+    return instances, combinations
 
 
 def validate_batch(body: BatchRequest) -> list:
@@ -88,7 +141,7 @@ def manager(request: Request):
 
 
 @router.post("/jobs", status_code=201)
-def submit(body: Union[SolveRequest, ReportRequest, BatchRequest], request: Request):
+def submit(body: Union[SolveRequest, ReportRequest, BatchRequest, GridRequest], request: Request):
     if settings.read_only():
         raise HTTPException(403, "La aplicación está en modo de solo lectura: no se pueden lanzar trabajos.")
     if isinstance(body, ReportRequest):
@@ -99,6 +152,13 @@ def submit(body: Union[SolveRequest, ReportRequest, BatchRequest], request: Requ
         if running:
             return running[0]
         return manager(request).submit("report", {"launch": body.launch, "no_pdf": body.no_pdf})
+    if isinstance(body, GridRequest):
+        instances, _ = validate_grid(body)
+        everything = body.instances is None or len(instances) == len(catalog.instances())
+        return manager(request).submit("grid", {
+            "base": body.base, "factors": body.factors, "instances": None if everything else instances,
+            "instance_count": len(instances), "seeds": body.seeds, "workers": min(body.workers, os.cpu_count() or 1),
+            "population": body.population, "max_iter": body.max_iter, "seed": body.seed})
     if isinstance(body, BatchRequest):
         instances = validate_batch(body)
         everything = body.instances is None or len(instances) == len(catalog.instances())
@@ -110,8 +170,15 @@ def submit(body: Union[SolveRequest, ReportRequest, BatchRequest], request: Requ
         raise HTTPException(422, f"No existe la instancia {body.instance}.")
     if not catalog.config_exists(body.config):
         raise HTTPException(422, f"No existe la configuración {body.config}.")
+    check_population(body.config, body.overrides.initial_population_size)
+    families = lab.families()
+    for key, name in body.operators.items():
+        if key not in OPERATOR_KEYS:
+            raise HTTPException(422, f"No se puede cambiar {key}.")
+        if name not in families[OPERATOR_KEYS[key]]:
+            raise HTTPException(422, f"{name} no es un operador válido para {key}.")
     params = {"instance": body.instance, "instance_path": str(instance_path), "config": body.config, "seed": body.seed,
-              "overrides": body.overrides.model_dump(exclude_none=True)}
+              "overrides": body.overrides.model_dump(exclude_none=True), "operators": body.operators}
     return manager(request).submit("solve", params)
 
 

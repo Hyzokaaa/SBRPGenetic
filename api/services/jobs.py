@@ -21,7 +21,8 @@ from api import settings
 from api.services import batch_worker, report_worker, solve_worker
 
 FINAL = ("done", "failed", "cancelled")
-WORKERS = {"solve": solve_worker.solve, "report": report_worker.report, "batch": batch_worker.batch}
+WORKERS = {"solve": solve_worker.solve, "report": report_worker.report, "batch": batch_worker.batch,
+           "grid": batch_worker.grid}
 PROGRESS_KEYS = ("phase", "generation", "best", "step", "done", "total", "elapsed", "remaining")
 SAVE_EVERY = 10  # eventos de progreso entre guardados del estado
 

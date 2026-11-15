@@ -48,6 +48,11 @@ def solve(params: dict, queue):
         for key, value in (params.get("overrides") or {}).items():
             if key in OVERRIDABLE:
                 config_data[key] = int(value)
+        # Operadores cambiados desde la interfaz (validados por la API); un reparto único sustituye al portafolio
+        for key, name in (params.get("operators") or {}).items():
+            config_data[key] = name
+            if key == "stop_assign_strategy":
+                config_data.pop("stop_assign_portfolio", None)
         portfolio = config_data.get("stop_assign_portfolio") or []
         labels = [operator_label(item) for item in portfolio]
 

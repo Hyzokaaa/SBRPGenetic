@@ -21,6 +21,8 @@ def test_operator_families_and_population(client):
     assert "TRIGGERED_HYPERMUTATION_DIVERSITY_OPERATOR" not in names["mutation"]
     assert "STOP_REPLACEMENT_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP" not in names["replacement"]
     assert families["crossover"][0]["label"]
+    every = [name for members in names.values() for name in members]
+    assert len(every) == len(set(every)), "un operador aparece en dos familias"
 
     first = client.post("/api/lab/population", json=POPULATION).json()
     again = client.post("/api/lab/population", json=POPULATION).json()
@@ -79,3 +81,38 @@ def test_batch_job_runs_configs_with_common_seeds(client, tmp_path):
     assert manifest["job_id"] == job["id"] and manifest["arguments"]["source"] == "web"
     launch = client.get(f"/api/launches/{job['launch_id']}").json()
     assert launch["type"] == "batch" and launch["configs"] == ["config14", "config15"] and launch["source"] == "web"
+
+
+def test_grid_requests_are_validated(client):
+    base = {"type": "grid", "base": "config19", "factors": {"crossover_operator": ["BCRC_CROSSOVER_OPERATOR_SBRP"]}}
+    for factors in ({"problem": ["PROBLEM_SBRP"]}, {"crossover_operator": ["RELOCATE_MUTATION_OPERATOR_SBRP"]},
+                    {"crossover_operator": []}):
+        assert client.post("/api/jobs", json={**base, "factors": factors}).status_code == 422
+    assert client.post("/api/jobs", json={**base, "base": "config999"}).status_code == 422
+    small = client.post("/api/jobs", json={**base, "population": 10})                  # torneo de 15 en config19
+    assert small.status_code == 422 and "torneo" in small.json()["detail"]
+    huge = {"crossover_operator": [item["name"] for item in client.get("/api/operators").json()["families"]["crossover"]],
+            "mutation_operator": [item["name"] for item in client.get("/api/operators").json()["families"]["mutation"]]}
+    response = client.post("/api/jobs", json={**base, "factors": huge, "seeds": 10})
+    assert response.status_code == 422 and "máximo" in response.json()["detail"]
+
+
+@pytest.mark.slow
+def test_grid_job_varies_only_the_chosen_factors(client, tmp_path):
+    body = {"type": "grid", "base": "config19", "instances": ["inst1-1s5-25-c25-w5"], "seeds": 1, "workers": 2,
+            "population": 20, "max_iter": 2, "factors": {
+                "stop_assign_strategy": ["H_STUDENT_TO_STOP_CLOSEST_TO_SCHOOL_STRATEGY", "H_STUDENT_TO_CLOSEST_STOP_STRATEGY"],
+                "crossover_operator": ["BCRC_CROSSOVER_OPERATOR_SBRP"]}}
+    job = client.post("/api/jobs", json=body).json()
+    for _ in range(1200):
+        job = client.get(f"/api/jobs/{job['id']}").json()["job"]
+        if job["status"] != "running":
+            break
+        time.sleep(0.25)
+    assert job["status"] == "done", job["error"]
+    launch = tmp_path / job["launch_id"]
+    assert (launch / "grid.csv").read_text(encoding="utf-8").splitlines()[0] == "config,stop_assign_strategy,crossover_operator"
+    config = json.loads((launch / "configs" / "config1.json").read_text(encoding="utf-8"))
+    assert "stop_assign_portfolio" not in config and config["mutation_operator"] == "RELOCATE_MUTATION_OPERATOR_SBRP"
+    grid = client.get(f"/api/launches/{job['launch_id']}/grid").json()
+    assert grid["combinations"] == 2 and grid["factors"] == ["stop_assign_strategy", "crossover_operator"]

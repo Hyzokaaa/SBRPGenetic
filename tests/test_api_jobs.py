@@ -75,3 +75,14 @@ def test_invalid_requests_are_rejected(client, body, status):
 def test_read_only_mode_forbids_jobs(client, monkeypatch):
     monkeypatch.setenv("SBRP_READ_ONLY", "1")
     assert client.post("/api/jobs", json=SMALL).status_code == 403
+
+
+def test_solve_job_accepts_operator_overrides(client):
+    body = {**SMALL, "operators": {"stop_assign_strategy": "H_STUDENT_TO_STOP_CLOSEST_TO_SCHOOL_STRATEGY",
+                                   "crossover_operator": "EAX_CROSSOVER_OPERATOR_SBRP"}}
+    snapshot = wait(client, client.post("/api/jobs", json=body).json()["id"])
+    assert snapshot["job"]["status"] == "done", snapshot["job"]["error"]
+    assert snapshot["labels"] == [] and len(snapshot["phases"]) == 1        # un reparto en lugar del portafolio
+    assert snapshot["job"]["params"]["operators"]["crossover_operator"] == "EAX_CROSSOVER_OPERATOR_SBRP"
+    for operators in ({"crossover_operator": "RELOCATE_MUTATION_OPERATOR_SBRP"}, {"problem": "PROBLEM_SBRP"}):
+        assert client.post("/api/jobs", json={**SMALL, "operators": operators}).status_code == 422

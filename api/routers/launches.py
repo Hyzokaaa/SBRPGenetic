@@ -87,6 +87,8 @@ def grid_data(folder: str, stamp: float):
 def grid_of(launch):
     if launches.launch_type(launch) != "grid":
         raise HTTPException(404, f"El lanzamiento {launch.name} no es una rejilla de operadores.")
+    if launches.runs(launch).empty:
+        raise HTTPException(409, f"La rejilla {launch.name} no tiene corridas terminadas (revisa errors.csv).")
     return grid_data(str(launch), (launch / "summary.csv").stat().st_mtime)
 
 
