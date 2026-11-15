@@ -14,11 +14,12 @@ CSV_COLUMNS = ["instance", "config", "run", "seed", "value", "iteration", "execu
 
 
 def run_single(config_name: str, config_path: str, instance_path: str, run_number: int, seed: int,
-               output_dir: str, save_image: bool = True) -> dict:
+               output_dir: str, save_image: bool = True, on_generation=None) -> dict:
     """
     Ejecuta una corrida del algoritmo genético con una semilla y guarda el resultado en
     <output_dir>/<config_name>/<instancia>/run_<run_number>.csv (y la imagen de las rutas).
-    Devuelve los datos principales de la corrida.
+    Devuelve los datos principales de la corrida. on_generation(generation, population, problem, stats) permite
+    seguir la evolución (por ejemplo, desde la interfaz).
     """
     instance_name = os.path.splitext(os.path.basename(instance_path))[0]
     instance_dir = os.path.join(output_dir, config_name, instance_name)
@@ -29,7 +30,8 @@ def run_single(config_name: str, config_path: str, instance_path: str, run_numbe
     config = GeneticAlgorithmConfig()
     config.load_from_file(config_path, instance_path)
     start = time.time()
-    problem, fitness, best_iteration, execution_time, stop_reason, stop_iteration = GeneticAlgorithmExecutor().execute(config)
+    problem, fitness, best_iteration, execution_time, stop_reason, stop_iteration = GeneticAlgorithmExecutor().execute(
+        config, on_generation=on_generation)
     solution = problem.best_solution
 
     # Generar imagen en la carpeta de la corrida (solo si se encontró una solución factible)

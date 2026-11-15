@@ -18,7 +18,8 @@ from fastapi.responses import FileResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from api import settings  # noqa: E402
-from api.routers import meta, overview  # noqa: E402
+from api.routers import catalog, jobs, meta, overview  # noqa: E402
+from api.services.jobs import JobManager  # noqa: E402
 
 
 def create_app() -> FastAPI:
@@ -26,7 +27,9 @@ def create_app() -> FastAPI:
     # Servidor de desarrollo de Vite
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                        allow_methods=["*"], allow_headers=["*"])
-    for router in (meta.router, overview.router):
+    # Gestor de trabajos (uno por aplicación; guarda sus registros en results/.jobs)
+    app.state.jobs = JobManager()
+    for router in (meta.router, overview.router, catalog.router, jobs.router):
         app.include_router(router, prefix="/api")
 
     if settings.WEB_DIST.exists():

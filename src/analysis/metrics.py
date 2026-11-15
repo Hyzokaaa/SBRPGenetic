@@ -1,3 +1,4 @@
+import random
 from statistics import mean
 from typing import Dict, List, Set, Tuple
 
@@ -69,3 +70,21 @@ def population_stats(population: List, problem: ProblemSBRP) -> Dict[str, float]
         'feasible': len(feasible) / len(population) if population else 0.0,
         'diversity': len(signatures) / len(population) if population else 0.0,
     }
+
+
+def edge_diversity(population: List, pairs: int = 100) -> float:
+    """
+    Diversidad de la población: distancia de Jaccard media entre las aristas de pares de soluciones (0 = todas
+    iguales, 1 = sin aristas en común). Usa un generador aleatorio propio para no alterar la secuencia del algoritmo.
+    """
+    if len(population) < 2:
+        return 0.0
+    edges = [solution_edges(solution) for solution in population]
+    sampler = random.Random(0)
+    indices = range(len(edges))
+    total = 0.0
+    for _ in range(pairs):
+        a, b = sampler.sample(indices, 2)
+        union = edges[a] | edges[b]
+        total += 1 - len(edges[a] & edges[b]) / len(union) if union else 0.0
+    return total / pairs

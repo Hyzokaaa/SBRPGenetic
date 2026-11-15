@@ -28,8 +28,12 @@ def configs_in(launch: Path) -> frozenset:
 
 
 def canonical_launch(config: str):
-    """Lanzamiento más reciente que contiene la configuración, o None."""
-    return next((launch for launch in launch_dirs() if config in configs_in(launch)), None)
+    """
+    Lanzamiento más reciente que contiene la configuración, o None. Se excluyen los de tipo «solve» (una sola
+    instancia, lanzados desde Resolver), que no sirven para evaluar la configuración.
+    """
+    return next((launch for launch in launch_dirs()
+                 if config in configs_in(launch) and manifest(launch).get("type") != "solve"), None)
 
 
 def manifest(launch: Path) -> dict:
