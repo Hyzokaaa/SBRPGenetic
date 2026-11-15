@@ -86,7 +86,8 @@ SBRPGenetic es una solución al problema de rutas de autobuses escolares (SBRP) 
 python app/main.py --configs 7 8 9 --pattern "inst5*" --runs 3 --workers 4
 ```
 Opciones principales: `--configs` (números de `config<N>.json`), `--instances` (carpeta, por defecto `data/instances/real`),
-`--pattern` (uno o varios filtros de nombres, p. ej. `--pattern "inst54-*" "inst102-*"`), `--runs` (corridas por instancia), `--seed` (semilla base), `--population` y `--max-iter`
+`--pattern` (uno o varios filtros de nombres, p. ej. `--pattern "inst54-*" "inst102-*"`), `--runs` (corridas por instancia), `--seed` (semilla base), `--common-seeds` (misma semilla para todas las
+configuraciones en cada instancia y corrida, para compararlas por pares), `--population` y `--max-iter`
 (sustituyen los valores de las configuraciones), `--dry-run` (muestra el plan sin ejecutar). `python app/main.py --help` las lista todas.
 
 Cada lanzamiento crea `results/<fecha_hora>/` con los resultados (`config<N>/<instancia>/run_<k>.csv` y su imagen),
@@ -194,8 +195,20 @@ python app/report.py results/<lanzamiento_A> results/<lanzamiento_B>   # compara
 
 ### Interfaz web (nueva, en construcción)
 Sustituirá a la interfaz de Streamlit; el diseño está en `docs/ui/propuesta-ui.md`. Tiene dos partes: `api/`
-(FastAPI, expone el núcleo) y `web/` (React 19, TypeScript, Vite y Tailwind). Por ahora incluye el Panorama,
-Resolver (el algoritmo evoluciona en vivo; cada ejecución se guarda como un lanzamiento) y Trabajos.
+(FastAPI, expone el núcleo) y `web/` (React 19, TypeScript, Vite y Tailwind). Por ahora incluye:
+- **Panorama**: calidad de la configuración recomendada frente al mejor conocido y a los trabajos anteriores.
+- **Lanzamientos**: cada carpeta de `results/`. Las evaluaciones y comparaciones muestran el ranking, el gap por
+  configuración y Wilcoxon por pares (ajuste de Holm); las rejillas, el ranking de Friedman, el efecto de cada factor y
+  sus interacciones. Cada corrida guardada se revalida con el validador actual, y el informe (`app/report.py`) se genera
+  desde la interfaz.
+- **Resolver**: el algoritmo evoluciona en vivo y cada ejecución se guarda como un lanzamiento.
+- **Trabajos**: las ejecuciones e informes en curso y terminados.
+- **Comparar**: lanza varias configuraciones sobre las mismas instancias y semillas (semillas comunes, comparación
+  pareada) con una estimación del tiempo; el resultado es un lanzamiento.
+- **Instancias** y **Configuraciones**: tablas ordenables con nuestros resultados y una ficha de cada una (mapa con el
+  alcance a pie y referencias publicadas; flujo en lenguaje claro y diferencias con la recomendada).
+- **Operadores**: laboratorio para cruzar o mutar dos soluciones y ver qué hereda el hijo y qué corrige la reparación.
+- **Metodología**: el problema, el algoritmo, las instancias, las referencias y cómo se mide la calidad.
 
 Para usarla, compila la interfaz una vez y arranca la API, que la sirve en `http://localhost:8000`:
 ```bash

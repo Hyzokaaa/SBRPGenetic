@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import type { InstanceGeometry } from '../types'
 import { ROUTE_COLORS } from '../colors'
 
-
 interface Props {
   instance: InstanceGeometry
   routes?: number[][]
@@ -10,12 +9,14 @@ interface Props {
   highlight?: number | null
   onHighlight?: (route: number | null) => void
   showStudents?: boolean
+  /** Distancia máxima a pie: dibuja alrededor de cada parada el círculo de estudiantes que pueden llegar a ella. */
+  walkRadius?: number
   height?: number
 }
 
 /** Mapa de la instancia y de las rutas de una solución: escuela (★), paradas y rutas numeradas. */
 export function RouteMap({ instance, routes = [], loads = {}, highlight = null, onHighlight, showStudents = false,
-  height = 420 }: Props) {
+  walkRadius, height = 420 }: Props) {
   const [hovered, setHovered] = useState<number | null>(null)
   const active = highlight ?? hovered
   const points = useMemo(() => {
@@ -43,6 +44,10 @@ export function RouteMap({ instance, routes = [], loads = {}, highlight = null, 
   return (
     <svg viewBox={`0 0 ${size} ${size}`} style={{ maxHeight: height }} className="h-auto w-full" role="img"
       aria-label={`Mapa de ${instance.name}: escuela, ${instance.stops.length} paradas y ${routes.length} rutas`}>
+      {walkRadius != null && instance.stops.map((stop) => (
+        <circle key={`w${stop.id}`} cx={x(stop.x)} cy={y(stop.y)} r={(walkRadius / span) * (size - 2 * pad)}
+          fill="var(--th-brand)" fillOpacity={0.05} stroke="var(--th-brand)" strokeOpacity={0.25} strokeDasharray="4 4" />
+      ))}
       {showStudents && instance.students.map(([px, py], index) => (
         <circle key={`s${index}`} cx={x(px)} cy={y(py)} r={3} fill="var(--th-subtle)" opacity={0.35} />
       ))}

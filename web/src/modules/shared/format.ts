@@ -5,8 +5,12 @@ const number = (value: number, decimals: number) =>
 export const percent = (value: number | null | undefined, decimals = 2) =>
   value == null ? '—' : `${number(value * 100, decimals)} %`
 
-export const signedPercent = (value: number | null | undefined, decimals = 2) =>
-  value == null ? '—' : `${value > 0 ? '+' : value < 0 ? '−' : ''}${number(Math.abs(value) * 100, decimals)} %`
+export const signedPercent = (value: number | null | undefined, decimals = 2) => {
+  if (value == null) return '—'
+  // Sin signo si se redondea a cero (evita «−0.00 %»)
+  const rounded = Number((value * 100).toFixed(decimals))
+  return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${number(Math.abs(rounded), decimals)} %`
+}
 
 export const fixed = (value: number | null | undefined, decimals = 2) => (value == null ? '—' : number(value, decimals))
 
@@ -23,3 +27,12 @@ export const launchDate = (id: string) => {
 
 /** Nombre corto de una instancia: inst54-7s20-100-c50-w20 → inst54. */
 export const instanceShort = (name: string) => name.split('-')[0]
+
+/** Duración aproximada legible: 45 s, 12 min, 2 h 5 min. */
+export const duration = (seconds: number | null | undefined) => {
+  if (seconds == null) return '—'
+  if (seconds < 60) return `${Math.max(1, Math.round(seconds))} s`
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return `${minutes} min`
+  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
+}

@@ -6,37 +6,20 @@ import { ChartFrame } from '../shared/components/ChartFrame'
 import { DataTable, type Column } from '../shared/components/DataTable'
 import { KpiCard } from '../shared/components/KpiCard'
 import { PageHeader } from '../shared/components/PageHeader'
-import { ROUTE_COLORS } from '../shared/colors'
 import { RouteMap } from '../shared/components/RouteMap'
+import { RouteTable } from '../shared/components/RouteTable'
+import { routeRows } from '../shared/routes'
 import { EmptyState, ErrorState, Skeleton } from '../shared/components/States'
 import { Tabs } from '../shared/components/Tabs'
 import { fixed, instanceShort, launchDate, percent, signedPercent } from '../shared/format'
 import { operatorLabel } from '../shared/labels'
-import type { ConfigSummary, InstanceGeometry, InstanceSummary, ProgressEvent } from '../shared/types'
+import type { ConfigSummary, InstanceGeometry, InstanceList, ProgressEvent } from '../shared/types'
 import { useJob } from '../shared/useJob'
 import { ConvergenceChart } from './ConvergenceChart'
 
 const DEFAULT_INSTANCE = 'inst54-7s20-100-c50-w20'
 
 const fieldClass = 'rounded-lg border border-line bg-surface px-3 py-2 text-sm text-heading focus:outline-2 focus:outline-primary disabled:opacity-60'
-
-interface RouteRow {
-  index: number
-  stops: number[]
-  students: number
-  length: number
-}
-
-function routeRows(instance: InstanceGeometry, routes: number[][], loads: Record<string, number>): RouteRow[] {
-  const stops = new Map(instance.stops.map((stop) => [stop.id, stop]))
-  const [sx, sy] = instance.school
-  return routes.map((route, index) => {
-    const known = route.filter((id) => stops.has(id))
-    const points = [[sx, sy], ...known.map((id) => [stops.get(id)!.x, stops.get(id)!.y]), [sx, sy]]
-    const length = points.slice(1).reduce((total, [x, y], i) => total + Math.hypot(x - points[i][0], y - points[i][1]), 0)
-    return { index, stops: route, students: route.reduce((total, id) => total + (loads[String(id)] ?? 0), 0), length }
-  })
-}
 
 const progressColumns: Column<ProgressEvent>[] = [
   { key: 'step', header: 'Paso', numeric: true, render: (row) => row.step },
@@ -51,7 +34,7 @@ export function SolvePage() {
   const [params, setParams] = useSearchParams()
   const labels = useLabels()
   const { meta, refreshJobs } = useAppData()
-  const instances = useApi<InstanceSummary[]>('/api/instances')
+  const instances = useApi<InstanceList>('/api/instances')
   const configs = useApi<ConfigSummary[]>('/api/configs')
   const jobId = params.get('trabajo')
   const live = useJob(jobId)
@@ -118,17 +101,6 @@ export function SolvePage() {
   const rows = useMemo(() => (geometry.data && best ? routeRows(geometry.data, best.routes, best.loads) : []),
     [geometry.data, best])
 
-  const routeColumns: Column<RouteRow>[] = [
-    { key: 'route', header: 'Ruta', render: (row) => (
-      <span className="inline-flex items-center gap-2 font-medium text-heading">
-        <span className="h-3 w-3 rounded-full" style={{ background: ROUTE_COLORS[row.index % ROUTE_COLORS.length] }} />
-        {row.index + 1}
-      </span>) },
-    { key: 'stops', header: 'Paradas (en orden)', render: (row) => row.stops.join(' → ') },
-    { key: 'students', header: 'Estudiantes', numeric: true, render: (row) => row.students },
-    { key: 'length', header: 'Distancia', numeric: true, render: (row) => fixed(row.length) },
-  ]
-
   const readOnly = meta?.read_only ?? false
 
   return (
@@ -140,7 +112,7 @@ export function SolvePage() {
           <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-muted">
             Instancia
             <select className={fieldClass} value={instance} disabled={running} onChange={(event) => update('instancia', event.target.value)}>
-              {(instances.data ?? []).map((item) => (
+              {(instances.data?.instances ?? []).map((item) => (
                 <option key={item.name} value={item.name}>
                   {instanceShort(item.name)} · {item.stops} paradas · {item.students} estudiantes · w {item.w}
                 </option>
@@ -266,7 +238,7 @@ export function SolvePage() {
             <KpiCard label="Diversidad de la población" value={last ? percent(last.diversity, 0) : '—'}
               detail="aristas distintas entre soluciones"
               info="Distancia media entre las rutas de pares de soluciones de la población: 0 % si todas son iguales, 100 % si no comparten ningún tramo. Si cae muy pronto, la población ha convergido." />
-            <KpiCard label="Reparto" value={<span className="text-base leading-snug">{phaseLabel ? operatorLabel(phaseLabel, labels) : selectedConfig?.description.assignment ?? '—'}</span>}
+            <KpiCard label="Reparto" value={<span className="block text-base leading-snug">{phaseLabel ? operatorLabel(phaseLabel, labels) : selectedConfig?.description.assignment ?? '—'}</span>}
               detail={phasesTotal > 1 ? `${currentPhase + 1} de ${phasesTotal} del portafolio` : 'reparto único'} />
           </div>
 
@@ -286,8 +258,8 @@ export function SolvePage() {
 
           <Tabs tabs={[
             { id: 'rutas', label: `Rutas (${rows.length})`, content: (
-              <DataTable rows={rows} columns={routeColumns} rowKey={(row) => String(row.index)}
-                onRowClick={(row) => setHighlight((value) => (value === row.index ? null : row.index))} empty="Aún no hay solución." />) },
+              <RouteTable rows={rows} capacity={geometry.data?.capacity}
+                onSelect={(index) => setHighlight((value) => (value === index ? null : index))} />) },
             { id: 'generaciones', label: 'Datos por generación', content: (
               <DataTable rows={live.progress} columns={progressColumns} rowKey={(row) => String(row.step)} />) },
           ]} />

@@ -16,3 +16,9 @@ export function operatorLabel(spec: string | null | undefined, labels: Record<st
   const pairs = params.replace(/\)$/, '').split(', ').filter((part) => part.includes('=')).map((part) => part.split('='))
   return `${name} (${pairs.map(([key, value]) => `${PARAMETER_LABELS[key] ?? key} ${value}`).join(', ')})`
 }
+
+/** Fuente del mejor valor conocido (columna source de data/instances/best_known.csv). */
+export const SOURCE_LABELS: Record<string, string> = {
+  mip: 'MIP de Schittekat et al. (2013)', grasp_vnd: 'GRASP+VND de Schittekat et al. (2013)',
+  hill_climbing_2020: 'escalada de Pérez Pérez (2020)',
+}
