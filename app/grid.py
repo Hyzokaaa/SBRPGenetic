@@ -68,9 +68,17 @@ def restrict(factors: dict, only: list) -> dict:
 
 def main():
     args = parse_args()
-    factors = restrict(FACTORS, args.only)
+    if args.vary:
+        unknown = [key for key in args.vary if key not in FACTORS]
+        if unknown:
+            sys.exit(f"Factor desconocido: {', '.join(unknown)}. Factores: {', '.join(FACTORS)}")
+    # Con --vary solo cambian esos factores; los demás quedan como en la configuración base
+    factors = restrict({key: FACTORS[key] for key in (args.vary or FACTORS)}, args.only)
     with open(resolve(args.configs_dir) / f"config{args.base}.json", encoding="utf-8") as file:
         base = json.load(file)
+    if "stop_assign_strategy" in factors:
+        # Si varía el reparto, la base no puede usar un portafolio (se impondría al reparto de cada combinación)
+        base.pop("stop_assign_portfolio", None)
     base.update({"initial_population_size": args.population, "max_iter": args.max_iter,
                  # Sin parada por estancamiento: todas las combinaciones evalúan el mismo número de soluciones
                  "max_stagnation_iter": args.max_iter + 1})
@@ -92,12 +100,13 @@ def main():
         return
 
     session, manifest = create_session(args, configs, instances, jobs,
-                                       extra={"grid": {"base": f"config{args.base}", "factors": factors}})
+                                       extra={"grid": {"base": f"config{args.base}", "factors": factors},
+                                              **({"job_id": args.job} if args.job else {})})
     with open(session / "grid.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=["config", *factors])
         writer.writeheader()
         writer.writerows({"config": name, **values} for name, values in levels.items())
-    print(f"Resultados en {relative_to_root(session)} (reanudable con app/main.py --resume)")
+    print(f"Resultados en {relative_to_root(session)} (reanudable con app/main.py --resume)", flush=True)
     execute_session(session, manifest, jobs, args)
 
 
@@ -118,7 +127,11 @@ def parse_args():
                         help="Guardar la imagen de cada corrida (por defecto no, por el número de corridas)")
     parser.add_argument("--only", nargs="+", metavar="FACTOR=NIVELES",
                         help="Limitar niveles de un factor, p. ej. crossover_operator=BCRC_CROSSOVER_OPERATOR_SBRP")
+    parser.add_argument("--vary", nargs="+", metavar="FACTOR",
+                        help="Factores que varían (por defecto, todos); los demás quedan como en la configuración base")
     parser.add_argument("--dry-run", action="store_true", help="Mostrar el plan sin ejecutar")
+    parser.add_argument("--source", default="console", help=argparse.SUPPRESS)
+    parser.add_argument("--job", help=argparse.SUPPRESS)
     return parser.parse_args()
 
 
