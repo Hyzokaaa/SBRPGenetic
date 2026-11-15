@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ApiError, postJson, useApi } from '../shared/api'
-import { Field, Segmented } from '../shared/components/Controls'
+import { Field, NumberInput, Segmented } from '../shared/components/Controls'
 import { DataTable, type Column } from '../shared/components/DataTable'
 import { EdgeLegend, EdgeMap } from '../shared/components/EdgeMap'
 import { KpiCard } from '../shared/components/KpiCard'
@@ -34,8 +34,7 @@ function OperatorSelect({ label, family, value, onChange, operators }: {
 function Seed({ value, onChange, label = 'Semilla del operador' }: { value: number; onChange: (value: number) => void; label?: string }) {
   return (
     <Field label={label}>
-      <input type="number" min={0} className={`${fieldClass} w-24`} value={value}
-        onChange={(event) => onChange(Math.max(0, Number(event.target.value) || 0))} />
+      <NumberInput min={0} max={1000000} value={value} onChange={onChange} />
     </Field>
   )
 }
@@ -158,8 +157,7 @@ export function LabPage() {
           <OperatorSelect label="Rutas iniciales" family="route_generator" operators={operators.data} value={draft.route_generator}
             onChange={(value) => setDraft({ ...draft, route_generator: value })} />
           <Field label="Individuos">
-            <input type="number" min={2} max={200} className={`${fieldClass} w-24`} value={draft.size}
-              onChange={(event) => setDraft({ ...draft, size: Math.max(2, Math.min(200, Number(event.target.value) || 2)) })} />
+            <NumberInput min={2} max={200} value={draft.size} onChange={(size) => setDraft({ ...draft, size })} />
           </Field>
           <Seed label="Semilla" value={draft.seed} onChange={(value) => setDraft({ ...draft, seed: value })} />
           <button type="button" className={buttonClass.primary} onClick={generate} disabled={!operators.data}>Generar población</button>
@@ -241,8 +239,7 @@ export function LabPage() {
                     <OperatorSelect label="Operador de mutación" family="mutation" operators={operators.data}
                       value={mutationOperator ?? defaults.mutation ?? ''} onChange={setMutationOperator} />
                     <Field label="Aplicaciones">
-                      <input type="number" min={1} max={100} className={`${fieldClass} w-24`} value={times}
-                        onChange={(event) => setTimes(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} />
+                      <NumberInput min={1} max={100} value={times} onChange={setTimes} />
                     </Field>
                     <Seed value={mutationSeed} onChange={setMutationSeed} />
                     <button type="button" className={buttonClass.primary} onClick={applyMutation}>Mutar el padre A</button>

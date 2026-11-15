@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { buttonClass } from '../styles'
+import { useState, type ReactNode } from 'react'
+import { buttonClass, fieldClass } from '../styles'
 
 /** Control con su etiqueta visible encima (filtros y formularios en una fila). */
 export function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -61,5 +61,45 @@ export function Pagination({ offset, limit, total, onChange }: { offset: number;
       <button type="button" className={buttonClass.secondary} disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>Anterior</button>
       <button type="button" className={buttonClass.secondary} disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>Siguiente</button>
     </div>
+  )
+}
+
+/**
+ * Campo numérico entero que deja borrar y escribir libremente; el valor se valida (y se ajusta a [min, max]) al salir
+ * del campo o pulsar Intro, no en cada tecla.
+ */
+export function NumberInput({ value, onChange, min, max, className = 'w-24', ...rest }: {
+  value: number
+  onChange: (value: number) => void
+  min: number
+  max?: number
+  className?: string
+  id?: string
+  'aria-label'?: string
+}) {
+  const [text, setText] = useState(String(value))
+  const [editing, setEditing] = useState(false)
+  const clamp = (raw: string) => {
+    const parsed = Number.parseInt(raw, 10)
+    if (Number.isNaN(parsed)) return value
+    return Math.min(max ?? Number.MAX_SAFE_INTEGER, Math.max(min, parsed))
+  }
+  const commit = () => {
+    const next = clamp(text)
+    setEditing(false)
+    setText(String(next))
+    if (next !== value) onChange(next)
+  }
+  return (
+    <input {...rest} type="number" inputMode="numeric" min={min} max={max} className={`${fieldClass} ${className}`}
+      value={editing ? text : String(value)}
+      onFocus={() => { setText(String(value)); setEditing(true) }}
+      onChange={(event) => {
+        setText(event.target.value)
+        // Los valores válidos se aplican al momento (la estimación de Comparar se actualiza mientras se escribe)
+        const parsed = Number.parseInt(event.target.value, 10)
+        if (!Number.isNaN(parsed) && parsed >= min && parsed <= (max ?? Number.MAX_SAFE_INTEGER)) onChange(parsed)
+      }}
+      onBlur={commit} onKeyDown={(event) => event.key === 'Enter' && commit()} />
   )
 }

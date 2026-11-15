@@ -119,6 +119,8 @@ combinaciones. Guarda `grid.csv` con los operadores de cada configuración y se 
 python app/grid.py --pattern "inst27-*" "inst54-*" --runs 2 --workers 14
 ```
 `--only FACTOR=NIVEL[,NIVEL]` limita los niveles de un factor (p. ej. `crossover_operator=BCRC_CROSSOVER_OPERATOR_SBRP`).
+`--vary FACTOR [FACTOR...]` hace variar solo esos factores y deja los demás como en la configuración base (si varía el
+reparto, la base deja de usar su portafolio); es lo que usa la interfaz al lanzar una rejilla.
 
 ### Asignación de estudiantes a paradas
 La asignación se decide antes de construir las rutas (`stop_assign_strategy`) y es la decisión que más pesa en la
@@ -193,22 +195,27 @@ python app/report.py results/<fecha_hora>                         # informe en r
 python app/report.py results/<lanzamiento_A> results/<lanzamiento_B>   # compara configuraciones
 ```
 
-### Interfaz web (nueva, en construcción)
-Sustituirá a la interfaz de Streamlit; el diseño está en `docs/ui/propuesta-ui.md`. Tiene dos partes: `api/`
-(FastAPI, expone el núcleo) y `web/` (React 19, TypeScript, Vite y Tailwind). Por ahora incluye:
+### Interfaz web
+La interfaz tiene dos partes: `api/` (FastAPI, expone el núcleo) y `web/` (React 19, TypeScript, Vite y Tailwind); el
+diseño está en `docs/ui/propuesta-ui.md`. Sus páginas:
 - **Panorama**: calidad de la configuración recomendada frente al mejor conocido y a los trabajos anteriores.
 - **Lanzamientos**: cada carpeta de `results/`. Las evaluaciones y comparaciones muestran el ranking, el gap por
   configuración y Wilcoxon por pares (ajuste de Holm); las rejillas, el ranking de Friedman, el efecto de cada factor y
   sus interacciones. Cada corrida guardada se revalida con el validador actual, y el informe (`app/report.py`) se genera
   desde la interfaz.
-- **Resolver**: el algoritmo evoluciona en vivo y cada ejecución se guarda como un lanzamiento.
+- **Resolver**: el algoritmo evoluciona en vivo (convergencia, diversidad y mapa de la mejor solución) y cada ejecución
+  se guarda como un lanzamiento; en «Avanzado» se pueden cambiar la población, las generaciones y cualquier operador.
 - **Trabajos**: las ejecuciones e informes en curso y terminados.
 - **Comparar**: lanza varias configuraciones sobre las mismas instancias y semillas (semillas comunes, comparación
-  pareada) con una estimación del tiempo; el resultado es un lanzamiento.
+  pareada) con una estimación del tiempo, o una **rejilla de operadores** (eliges la configuración base, el
+  presupuesto y los niveles de cada factor que varía; los demás quedan como en la base). El resultado es un lanzamiento.
 - **Instancias** y **Configuraciones**: tablas ordenables con nuestros resultados y una ficha de cada una (mapa con el
   alcance a pie y referencias publicadas; flujo en lenguaje claro y diferencias con la recomendada).
 - **Operadores**: laboratorio para cruzar o mutar dos soluciones y ver qué hereda el hijo y qué corrige la reparación.
 - **Metodología**: el problema, el algoritmo, las instancias, las referencias y cómo se mide la calidad.
+
+Con **Ctrl+K** (⌘K en Mac) se busca cualquier página, instancia, configuración o lanzamiento. En pantallas estrechas el
+menú pasa a la barra superior.
 
 Para usarla, compila la interfaz una vez y arranca la API, que la sirve en `http://localhost:8000`:
 ```bash
@@ -218,27 +225,15 @@ python -m uvicorn api.main:app --port 8000
 Para desarrollar la interfaz con recarga automática, deja la API corriendo y ejecuta `npm run dev` en `web/`
 (abre `http://localhost:5173`; las llamadas a `/api` se redirigen a la API).
 
-### Interfaz (laboratorio del algoritmo genético)
-Desde la raíz del proyecto, con las dependencias instaladas:
-```bash
-streamlit run app/ui/app.py
-```
-Se abre en `http://localhost:8501` y tiene cinco páginas:
-- **Inicio**: mapa de la instancia y asignación de estudiantes a paradas.
-- **Ejecutar en vivo**: ejecuta el algoritmo genético con cualquier configuración u operador y muestra, generación
-  a generación, la convergencia, la diversidad de la población y el mapa de la mejor solución.
-- **Laboratorio de operadores**: aplica un cruce, una mutación o la reparación a dos padres y muestra qué aristas
-  hereda el hijo de cada padre, cuánto cambia el coste y qué restricciones se rompen o se corrigen.
-- **Comparar configuraciones**: ejecuta en paralelo varias configuraciones con varias semillas y compara sus
-  distancias (tabla, diagrama de caja y curvas de convergencia).
-- **Resultados guardados**: explora los resultados de `app/main.py` y revalida con el validador actual los
-  resultados antiguos, que no registraban la factibilidad.
-
 ### Pruebas
 Con las dependencias de desarrollo instaladas (`pip install -r requirements-dev.txt`), desde la raíz del proyecto:
 ```bash
-python -m pytest                 # todas las pruebas (menos de un minuto)
-python -m pytest -m "not slow"   # sin las lentas (ejecución por lotes e interfaz)
+python -m pytest                 # todas las pruebas del núcleo y de la API (unos dos minutos)
+python -m pytest -m "not slow"   # sin las lentas (ejecuciones reales por lotes y trabajos de la API)
+```
+Las de la interfaz (componentes y páginas con la API simulada, con Vitest y Testing Library) se ejecutan en `web/`:
+```bash
+cd web && npm test
 ```
 
 ## Contribución

@@ -23,7 +23,7 @@ function elapsed(job: Job) {
 function progressText(job: Job) {
   if (job.status !== 'running') return '—'
   if (job.type === 'report') return 'generando…'
-  if (job.type === 'batch') {
+  if (job.type === 'batch' || job.type === 'grid') {
     const { done = 0, total, remaining } = job.progress
     return total ? `${done}/${total} corridas${remaining != null && done ? ` · quedan ~${duration(remaining)}` : ''}` : 'preparando…'
   }
@@ -38,11 +38,15 @@ export function JobsPage() {
   const open = (job: Job) => navigate(job.type === 'report'
     ? `/lanzamientos/${job.params.launch}?tab=informe`
     : job.type === 'batch' ? `/comparar?configs=${job.params.configs?.join(',')}&trabajo=${job.id}`
+    : job.type === 'grid' ? `/comparar?modo=rejilla&trabajo=${job.id}`
     : `/resolver?instancia=${job.params.instance}&config=${job.params.config}&semilla=${job.params.seed}&trabajo=${job.id}`)
 
   const columns: Column<Job>[] = [
     { key: 'status', header: 'Estado', render: (job) => <span className={`font-medium ${STATUS[job.status].className}`}>{STATUS[job.status].label}</span> },
-    { key: 'what', header: 'Trabajo', render: (job) => job.type === 'batch' ? (
+    { key: 'what', header: 'Trabajo', render: (job) => job.type === 'grid' ? (
+      <span><span className="font-medium text-heading">Rejilla sobre {job.params.base}</span>
+        <span className="text-muted"> · {Object.values(job.params.factors ?? {}).reduce((total, levels) => total * levels.length, 1)} combinaciones · {job.params.instance_count} instancias × {job.params.seeds} semillas</span></span>
+    ) : job.type === 'batch' ? (
       <span><span className="font-medium text-heading">Comparar {job.params.configs?.join(', ')}</span>
         <span className="text-muted"> · {job.params.instance_count} instancias × {job.params.seeds} semillas</span></span>
     ) : job.type === 'report' ? (
@@ -56,7 +60,7 @@ export function JobsPage() {
     { key: 'duration', header: 'Duración', numeric: true, render: elapsed },
     { key: 'result', header: 'Resultado', numeric: true, render: (job) =>
       job.type === 'report' && job.result ? `${job.result.files?.length ?? 0} archivos`
-        : job.type === 'batch' && job.result ? `${job.result.completed} corridas${job.result.failed ? ` · ${job.result.failed} fallidas` : ''}`
+        : (job.type === 'batch' || job.type === 'grid') && job.result ? `${job.result.completed} corridas${job.result.failed ? ` · ${job.result.failed} fallidas` : ''}`
         : job.result ? `${fixed(job.result.fitness)} (${signedPercent(job.result.gap)})` : job.error ? <span className="text-bad">{job.error.slice(0, 60)}</span> : '—' },
     { key: 'actions', header: '', render: (job) => (
       <span className="flex justify-end gap-3 text-xs font-medium" onClick={(event) => event.stopPropagation()}>

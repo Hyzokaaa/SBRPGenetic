@@ -13,11 +13,19 @@ import { EmptyState, ErrorState, Skeleton } from '../shared/components/States'
 import { Tabs } from '../shared/components/Tabs'
 import { fixed, instanceShort, launchDate, percent, signedPercent } from '../shared/format'
 import { operatorLabel } from '../shared/labels'
-import type { ConfigSummary, InstanceGeometry, InstanceList, ProgressEvent } from '../shared/types'
+import type { ConfigDetail, ConfigSummary, InstanceGeometry, InstanceList, OperatorFamilies, ProgressEvent } from '../shared/types'
 import { useJob } from '../shared/useJob'
 import { ConvergenceChart } from './ConvergenceChart'
 
 const DEFAULT_INSTANCE = 'inst54-7s20-100-c50-w20'
+
+/** Operadores que se pueden cambiar sin crear una configuración: clave, familia y etiqueta. */
+const OPERATOR_FIELDS: [string, string, string][] = [
+  ['stop_assign_strategy', 'assignment', 'Reparto'], ['route_generator_strategy', 'route_generator', 'Rutas iniciales'],
+  ['selection_operator', 'selection', 'Selección'], ['crossover_operator', 'crossover', 'Cruce'],
+  ['mutation_operator', 'mutation', 'Mutación'], ['replacement_operator', 'replacement', 'Reemplazo'],
+  ['diversity_operator', 'diversity', 'Diversidad'], ['assignment_improvement_operator', 'assignment_improvement', 'Mejora de la asignación'],
+]
 
 const fieldClass = 'rounded-lg border border-line bg-surface px-3 py-2 text-sm text-heading focus:outline-2 focus:outline-primary disabled:opacity-60'
 
@@ -47,13 +55,16 @@ export function SolvePage() {
   const [advanced, setAdvanced] = useState(false)
   const [population, setPopulation] = useState<number | ''>('')
   const [generations, setGenerations] = useState<number | ''>('')
+  const [operators, setOperators] = useState<Record<string, string>>({})
+  const families = useApi<OperatorFamilies>(advanced ? '/api/operators' : null)
+  const configDetail = useApi<ConfigDetail>(advanced ? `/api/configs/${config}` : null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [highlight, setHighlight] = useState<number | null>(null)
   const geometryRequest = useApi<InstanceGeometry>(`/api/instances/${instance}`)
   // Solo vale el mapa de la instancia que se está viendo (al abrir un trabajo, la instancia cambia al cargarlo)
   const geometry = { ...geometryRequest, data: geometryRequest.data?.name === instance ? geometryRequest.data : null }
   const selectedConfig = configs.data?.find((item) => item.name === config)
-  const changes = [population !== '', generations !== ''].filter(Boolean).length
+  const changes = [population !== '', generations !== ''].filter(Boolean).length + Object.keys(operators).length
 
   useEffect(() => setHighlight(null), [jobId])
 
@@ -70,7 +81,7 @@ export function SolvePage() {
       const overrides: Record<string, number> = {}
       if (population !== '') overrides.initial_population_size = population
       if (generations !== '') overrides.max_iter = generations
-      const job = await postJson<{ id: string }>('/api/jobs', { type: 'solve', instance, config, seed, overrides })
+      const job = await postJson<{ id: string }>('/api/jobs', { type: 'solve', instance, config, seed, overrides, operators })
       const next = new URLSearchParams(params)
       next.set('instancia', instance)
       next.set('config', config)
@@ -169,12 +180,35 @@ export function SolvePage() {
               <input type="number" min={1} placeholder={String(selectedConfig?.max_iter ?? '')} className={fieldClass}
                 value={generations} disabled={running} onChange={(event) => setGenerations(event.target.value ? Number(event.target.value) : '')} />
             </label>
+            {OPERATOR_FIELDS.map(([key, family, label]) => {
+              const current = configDetail.data?.json[key] ?? (key === 'stop_assign_strategy' && configDetail.data?.json.stop_assign_portfolio ? 'portafolio' : undefined)
+              const currentLabel = current === 'portafolio' ? `portafolio de ${configDetail.data?.description.portfolio.length} repartos`
+                : current ? operatorLabel(typeof current === 'string' ? current : (current as { name: string }).name, labels) : 'ninguno'
+              return (
+                <label key={key} className="flex w-52 flex-col gap-1 text-xs font-medium text-muted">
+                  {label}
+                  <select className={fieldClass} value={operators[key] ?? ''} disabled={running || !families.data}
+                    onChange={(event) => setOperators((value) => {
+                      const next = { ...value }
+                      if (event.target.value) next[key] = event.target.value
+                      else delete next[key]
+                      return next
+                    })}>
+                    <option value="">Como en {config} ({currentLabel})</option>
+                    {(families.data?.families[family] ?? []).map((item) => <option key={item.name} value={item.name}>{item.label}</option>)}
+                  </select>
+                </label>
+              )
+            })}
             {changes > 0 && (
-              <button type="button" onClick={() => { setPopulation(''); setGenerations('') }} className="pb-2 text-xs font-medium text-primary">
+              <button type="button" onClick={() => { setPopulation(''); setGenerations(''); setOperators({}) }}
+                className="pb-2 text-xs font-medium text-primary">
                 Restablecer los valores de {config}
               </button>
             )}
-            <p className="pb-2 text-xs text-muted">Los operadores se cambian creando una configuración nueva (fase 5).</p>
+            {operators.stop_assign_strategy && configDetail.data?.json.stop_assign_portfolio != null && (
+              <p className="w-full text-xs text-muted">Con un reparto elegido, se usa solo ese en lugar del portafolio.</p>
+            )}
           </div>
         )}
         {submitError && <p role="alert" className="mt-3 text-sm text-bad">{submitError}</p>}

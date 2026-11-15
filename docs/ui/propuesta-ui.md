@@ -1,7 +1,7 @@
 # Propuesta de la nueva interfaz de SBRPGenetic
 
-Estado: **versión 2, para aprobación** (incorpora la revisión de UI/UX). Sustituye a la interfaz de Streamlit
-(`app/ui`), que seguirá funcionando hasta que esta la reemplace.
+Estado: **versión 2, aprobada e implementada** (fases 1-7 del plan; Streamlit retirado). Las diferencias con lo
+propuesto están al final, en «Estado de la implementación».
 
 ## 1. Objetivo y usos
 
@@ -258,3 +258,22 @@ Los cálculos reutilizan `src/analysis` (report, grid_analysis, best_known, metr
 
 **Más adelante (deseable)**: paleta de comandos (Ctrl+K), lanzar rejillas y ejecutar trabajos en croft desde la
 interfaz.
+
+## 9. Estado de la implementación
+
+Implementado (noviembre de 2026): las fases 1-7 y, de «más adelante», la paleta de comandos (Ctrl+K) y el lanzamiento
+de rejillas desde Comparar. Diferencias con lo propuesto y decisiones tomadas por el camino:
+
+- **Comparar usa semillas comunes** (`app/main.py --common-seeds`): la misma semilla para todas las configuraciones en
+  cada instancia y corrida, para que la comparación sea pareada.
+- **Rejillas desde la interfaz** con `app/grid.py --vary`: solo varían los factores elegidos; si varía el reparto, la
+  base deja de usar su portafolio. Como mucho 50 000 corridas por rejilla.
+- **Resolver permite cambiar cualquier operador** en «Avanzado» (sustituye a «Ejecutar en vivo» de Streamlit), además de
+  la población y las generaciones; la población no puede ser menor que el tamaño del torneo.
+- La convergencia de los lanzamientos guardados no se muestra: las corridas por lotes no guardan la evolución por
+  generación (solo Resolver la registra).
+- **Pendiente de decidir**: crear, editar y duplicar configuraciones desde la interfaz (los nombres `config<N>` ya
+  usados en lanzamientos antiguos, como config20 y config21, chocarían con configuraciones nuevas) y ejecutar trabajos en
+  croft (cómo sincronizar el código y traer los resultados).
+- **Tests del frontend**: Vitest y Testing Library sobre jsdom, con la API simulada (`web/src/test/api.ts`).
+

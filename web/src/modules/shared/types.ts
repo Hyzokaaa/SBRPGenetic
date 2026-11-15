@@ -316,10 +316,11 @@ export interface JobResult {
 
 export interface Job {
   id: string
-  type: 'solve' | 'report' | 'batch'
+  type: 'solve' | 'report' | 'batch' | 'grid'
   params: {
     instance: string; config: string; seed: number; overrides: Record<string, number>; launch?: string
     configs?: string[]; instances?: string[] | null; instance_count?: number; seeds?: number; workers?: number
+    base?: string; factors?: Record<string, string[]>; population?: number; max_iter?: number
   }
   status: JobStatus
   created_at: string
