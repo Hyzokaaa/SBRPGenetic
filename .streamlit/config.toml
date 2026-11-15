@@ -1,7 +1,0 @@
-# Tema de la interfaz (streamlit run app/ui/app.py desde la raíz del proyecto)
-[theme]
-primaryColor = "#2a78d6"
-font = "sans serif"
-
-[client]
-toolbarMode = "minimal"
