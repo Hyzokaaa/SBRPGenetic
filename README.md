@@ -146,16 +146,38 @@ encontradas: `STOP_REMOVAL_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP` cierra cada par
 caminar a otras paradas visitadas (con reasignaciones en cadena, respetando la distancia a pie y la capacidad), lo que
 acorta las rutas sin empeorar nunca la solución. `STOP_REPLACEMENT_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP` cambia una
 parada visitada por una no visitada cercana cuando la ruta se acorta y sus estudiantes pueden caminar a las paradas
-visitadas, y `COMPOSITE_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP` alterna ambas mejoras mientras alguna cambie algo. Con `assignment_rounds` mayor que 1, el algoritmo se vuelve a ejecutar
-con la nueva asignación mientras la mejora siga cambiando algo. Dentro de cada ejecución la asignación es fija.
+visitadas. `FLOW_LOCAL_SEARCH_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP` (reajuste por flujo) busca a la vez qué paradas
+visitar y cómo repartirlas entre los autobuses (cerrar, abrir, sustituir, mover, intercambiar o fusionar paradas y
+rutas) y decide el reparto de estudiantes con un flujo máximo, de modo que las cargas se ajustan a las rutas en lugar de
+quedar fijas; tampoco empeora nunca la solución. `COMPOSITE_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP` alterna las mejoras
+que se le indiquen en `operators` (por defecto, cierre y sustitución) mientras alguna cambie algo. Con
+`assignment_rounds` mayor que 1, el algoritmo se vuelve a ejecutar con la nueva asignación mientras la mejora siga
+cambiando algo. Dentro de cada ejecución la asignación es fija.
 
-| Configuración | Gap medio sobre el mejor conocido (120 instancias, mejor de 10 semillas) |
-|---|---|
-| `config14`: mejores operadores de la rejilla, asignación por cercanía a la escuela | +7.6 % |
-| `config15`: `config14` con la asignación de mínimas paradas | +4.6 % |
-| `config17`: `config14` con un portafolio de 4 asignaciones y el mismo presupuesto | +3.6 % |
-| `config18`: `config17` cerrando paradas tras el algoritmo | +2.1 % |
-| `config19`: `config18` cerrando y sustituyendo paradas tras el algoritmo (configuración recomendada) | +1.8 % |
+Todas las configuraciones tienen el mismo presupuesto: población inicial de 200 y 100 generaciones (en las de
+portafolio, 25 por cada una de sus 4 asignaciones). En el lanzamiento común de las 20 configuraciones (120 instancias,
+10 semillas comunes, `--common-seeds`) la prueba de Friedman encuentra diferencias significativas (p < 1e-200) y
+`config22` tiene el mejor rango medio; los post-hoc de Holm, Finner y Li la separan de todas salvo de `config19`, a la
+que la prueba de Wilcoxon pareada sí la separa (mejora 69 instancias, iguala 51 y no empeora ninguna, p < 1e-12).
+
+| Configuración | Gap medio sobre el mejor conocido (mejor de 10 semillas) | Media de las semillas | Rango de Friedman |
+|---|---|---|---|
+| `config1`–`config11`: variantes de operadores, cada estudiante a su parada más cercana | +43 % a +91 % | +44 % a +96 % | 11.4–17.6 |
+| `config12`: cruce BCRC, asignación por cercanía a la escuela | +7.7 % | +8.3 % | 8.1 |
+| `config14`: mejores operadores de la rejilla, asignación por cercanía a la escuela | +7.6 % | +7.8 % | 7.9 |
+| `config15`: `config14` con la asignación de mínimas paradas | +4.6 % | +4.7 % | 7.1 |
+| `config17`: `config14` con un portafolio de 4 asignaciones y el mismo presupuesto | +3.6 % | +3.7 % | 5.7 |
+| `config18`: `config17` cerrando paradas tras el algoritmo | +2.1 % | +2.3 % | 4.3 |
+| `config19`: `config18` cerrando y sustituyendo paradas tras el algoritmo | +1.8 % | +2.0 % | 3.8 |
+| `config22`: `config19` con el reajuste por flujo (configuración recomendada) | −0.6 % | −0.5 % | 2.4 |
+
+`config22` iguala o mejora el mejor conocido en 99 de las 120 instancias (28 nuevos mejores valores), alcanza 53 de los
+59 óptimos probados, empata estadísticamente con el GRASP+VND de Schittekat et al. (2013) (Wilcoxon p = 0.59) y mejora
+a la tesis predecesora en 98 instancias sin empeorar ninguna, con 8.7 s de media por corrida. Para reproducirlo:
+
+```commandline
+python app/main.py --configs 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 22 --runs 10 --common-seeds --no-images
+```
 
 ### Selección, reemplazo y diversidad
 Además del torneo y la ruleta, la selección puede ser aleatoria (`RANDOM_SELECTION_OPERATOR`), un torneo que a veces
