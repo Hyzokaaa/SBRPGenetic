@@ -8,7 +8,7 @@ INSTANCES_DIR = ROOT / "data" / "instances"
 WEB_DIST = ROOT / "web" / "dist"
 
 # Configuración recomendada: la mejor validada en las 120 instancias (ver README)
-RECOMMENDED_CONFIG = "config19"
+RECOMMENDED_CONFIG = "config22"
 
 
 def results_dir() -> Path:

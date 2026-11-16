@@ -21,10 +21,10 @@ def write_launch(folder, config, rows):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     # inst1 tiene óptimo probado 141.01; inst54, mejor conocido 185.06 (sin óptimo); inst113, 4511.55 (tesis)
-    write_launch(tmp_path / "20260101_000000", "config19",
+    write_launch(tmp_path / "20260101_000000", "config22",
                  [("inst1-1s5-25-c25-w5", 141.01), ("inst54-7s20-100-c50-w20", 194.31),
                   ("inst113-4s80-1600-c25-w5", 4400.0)])
-    write_launch(tmp_path / "20250101_000000", "config19", [("inst1-1s5-25-c25-w5", 150.0)])
+    write_launch(tmp_path / "20250101_000000", "config22", [("inst1-1s5-25-c25-w5", 150.0)])
     write_launch(tmp_path / "20260201_000000", "config8", [("inst1-1s5-25-c25-w5", 160.0)])
     monkeypatch.setenv("SBRP_RESULTS_DIR", str(tmp_path))
     return TestClient(create_app())
@@ -32,7 +32,7 @@ def client(tmp_path, monkeypatch):
 
 def test_meta_points_to_the_latest_launch_of_the_recommended_config(client):
     meta = client.get("/api/meta").json()
-    assert meta["recommended_config"] == "config19" and meta["canonical_launch"] == "20260101_000000"
+    assert meta["recommended_config"] == "config22" and meta["canonical_launch"] == "20260101_000000"
     assert meta["operator_labels"]["BCRC_CROSSOVER_OPERATOR_SBRP"] == "BCRC" and meta["read_only"] is False
 
 
@@ -52,7 +52,7 @@ def test_overview_summarizes_the_recommended_config(client):
 def test_overview_without_launches_explains_what_is_missing(tmp_path, monkeypatch):
     monkeypatch.setenv("SBRP_RESULTS_DIR", str(tmp_path / "vacío"))
     response = TestClient(create_app()).get("/api/overview")
-    assert response.status_code == 404 and "config19" in response.json()["detail"]
+    assert response.status_code == 404 and "config22" in response.json()["detail"]
 
 
 def test_read_only_mode(client, monkeypatch):

@@ -58,6 +58,7 @@ def results(tmp_path_factory):
 @pytest.fixture
 def client(results, monkeypatch):
     monkeypatch.setenv("SBRP_RESULTS_DIR", str(results))
+    monkeypatch.setattr(settings, "RECOMMENDED_CONFIG", "config19")     # los lanzamientos de prueba son de config19
     return TestClient(create_app())
 
 
