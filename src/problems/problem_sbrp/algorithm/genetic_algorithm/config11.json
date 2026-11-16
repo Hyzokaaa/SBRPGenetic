@@ -9,7 +9,7 @@
     "repair_operator": "REPAIR_OPERATOR_SBRP",
     "mutation_operator": "COMPOSITE_MUTATION_OPERATOR_SBRP",
     "objective_max": false,
-    "initial_population_size": 1000,
-    "max_iter": 1000,
+    "initial_population_size": 200,
+    "max_iter": 100,
     "max_stagnation_iter": 20
 }
