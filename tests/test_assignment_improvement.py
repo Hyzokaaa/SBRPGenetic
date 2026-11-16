@@ -117,3 +117,59 @@ def test_does_not_replace_when_the_route_would_get_longer():
     # La ruta visita A (0, 7); B (0, 10), sin visitar, también es alcanzable pero está más lejos de la escuela
     problem = problem_with([(0, 7), (0, 10)], [(0, 8.5), (0, 9)], [0, 0], [[1]], 5, 2)
     assert operator(REPLACEMENT).improve(problem, EuclideanDistance()) == 0
+
+
+FLOW = "FLOW_LOCAL_SEARCH_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP"
+
+
+def test_flow_rebalances_students_so_that_two_stops_share_a_bus():
+    # Capacidad 2. P (0, 10) y Q (2, 10) están juntas; F (-2, 12) queda aparte. El estudiante m alcanza P y F y va en
+    # P con p; q va solo en Q y f solo en F (3 buses). Si m pasa a F, P y Q caben en un solo bus: eso no lo puede
+    # hacer ni el cierre ni la sustitución (no hay paradas que cerrar ni libres), solo repartir de otra forma.
+    problem = problem_with([(0, 10), (2, 10), (-2, 12)], [(0, 9.5), (-1, 11), (2, 9.5), (-2, 12.5)], [0, 0, 1, 2],
+                           [[1], [2], [3]], 2, 1.5)
+    assert operator("COMPOSITE_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP").improve(problem, EuclideanDistance()) == 0
+    assert operator(FLOW).improve(problem, EuclideanDistance()) >= 1
+    assert problem.objective_function(problem.best_solution) == pytest.approx(24.331 + 22.198, abs=1e-3)
+    assert problem.violations(problem.best_solution) == [] and consistent(problem)
+    assert [student.assigned_stop.id for student in problem.students] == [1, 3, 2, 3]
+
+
+def test_flow_closes_a_stop_with_a_reassignment_chain():
+    # El mismo caso que el cierre en cadena: C se cierra moviendo a un estudiante de B a A
+    problem = problem_with([(0, 10), (4, 10), (8, 10)], [(0, 9), (2, 10), (4, 9), (6, 10)], [0, 1, 1, 2],
+                           [[1], [2], [3]], 2, 2.5)
+    before = problem.objective_function(problem.best_solution)
+    assert operator(FLOW).improve(problem, EuclideanDistance()) >= 1
+    assert problem.objective_function(problem.best_solution) < before
+    assert problem.violations(problem.best_solution) == [] and consistent(problem)
+
+
+def test_flow_does_nothing_when_no_move_helps():
+    problem = problem_with([(0, 10), (12, 0)], [(0, 9), (12, 1)], [0, 1], [[1], [2]], 1, 3)
+    assert operator(FLOW).improve(problem, EuclideanDistance()) == 0
+    assert problem.violations(problem.best_solution) == []
+
+
+@pytest.mark.parametrize("params", [{"neighbors": -1}, {"exact_size": 0}, {"time_limit": 0}])
+def test_flow_rejects_invalid_parameters(params):
+    with pytest.raises(ValueError):
+        operator(FLOW, **params)
+
+
+@pytest.mark.parametrize("instance", ["inst37-7s10-100-c25-w20", "inst64-2s20-200-c50-w40", "inst102-5s80-400-c50-w20"])
+def test_config22_is_feasible_and_never_worse_than_config19(instance):
+    results = {}
+    for name in ("config19", "config22"):
+        random.seed(4)
+        config = GeneticAlgorithmConfig()
+        config.load_from_file(str(CONFIGS / f"{name}.json"), str(INSTANCES / "real" / f"{instance}.xpress"))
+        config.initial_population_size, config.max_iter, config.max_stagnation_iter = 30, 5, 6
+        config.tournament_size = 5
+        problem, fitness, *_ = GeneticAlgorithmExecutor().execute(config)
+        assert problem.violations(problem.best_solution) == [] and consistent(problem)
+        assert fitness == pytest.approx(problem.objective_function(problem.best_solution))
+        results[name] = fitness
+    assert results["config22"] <= results["config19"] + 1e-9
+    if instance.startswith("inst37"):
+        assert results["config22"] == pytest.approx(178.276, abs=1e-3)  # óptimo probado (178.28)
