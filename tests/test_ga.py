@@ -61,6 +61,14 @@ def test_population_has_no_duplicates():
     run_ga(on_generation=on_generation)
 
 
+@pytest.mark.parametrize("config_number", [8, 22])
+def test_zero_generations_returns_the_best_of_the_initial_population(config_number):
+    # Sin generaciones el resultado es la mejor solución inicial (con config22, tras la mejora del reparto)
+    problem, fitness, best_iteration, _, stop_reason, stop_iteration = run_ga(config_number, max_iter=0)
+    assert (best_iteration, stop_reason, stop_iteration) == (0, "max_iter", 0)
+    assert problem.is_feasible(problem.best_solution) and fitness == problem.objective_function(problem.best_solution)
+
+
 @pytest.mark.parametrize("config_number", [10, 11])
 def test_baselines_use_the_same_budget_as_the_ga(config_number):
     # Cada generación equivalente evalúa tantas soluciones como la población del GA

@@ -31,6 +31,7 @@ class GeneticAlgorithm(OptimizationAlgorithm):
         best_fitness = None
         stagnation_counter = 0
         stop_reason = "max_iter"  # Razón de detención por defecto
+        i = 0  # Con max_iter = 0 solo se construye la población inicial
 
         # Bucle principal del algoritmo
         for i in range(1, parameters.max_iter + 1):
