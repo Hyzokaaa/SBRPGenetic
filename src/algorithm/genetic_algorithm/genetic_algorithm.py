@@ -25,6 +25,7 @@ class GeneticAlgorithm(OptimizationAlgorithm):
         population, best_solution = self.generate_initial_population(parameters)
         best_iteration = 0
         parameters.problem.update_best_solution(0, 0, parameters.objective_max, population)
+        population, best_iteration = self.after_generation(0, population, parameters, best_iteration)
         self.notify_generation(0, population, parameters)
 
         # Inicializar variables para el criterio de estancamiento
@@ -70,6 +71,8 @@ class GeneticAlgorithm(OptimizationAlgorithm):
                 best_iteration = parameters.problem.update_best_solution(best_iteration, i, parameters.objective_max,
                                                                          population)
 
+            population, best_iteration = self.after_generation(i, population, parameters, best_iteration)
+
         # Detener el cronómetro y calcular el tiempo total de ejecución
         end_time = time.time()
         execution_time = end_time - start_time
@@ -88,6 +91,13 @@ class GeneticAlgorithm(OptimizationAlgorithm):
         if parameters.on_generation is not None:
             parameters.on_generation(generation, population, parameters.problem, dict(self.generation_stats))
         self.generation_stats = {'crossovers': 0, 'mutations': 0, 'duplicate_mutations': 0}
+
+    def after_generation(self, generation, population, parameters, best_iteration):
+        """
+        Punto de extensión al terminar cada generación (y tras la población inicial): devuelve la población y la
+        iteración de la mejor solución. El algoritmo genético no hace nada; el memético aplica aquí su búsqueda local.
+        """
+        return population, best_iteration
 
     @staticmethod
     def best_fitness(problem):

@@ -4,16 +4,20 @@ from src.algorithm.algorithm_parameters import AlgorithmParameters
 from src.algorithm.genetic_algorithm.genetic_algorithm import GeneticAlgorithm
 from src.algorithm.genetic_algorithm.genetic_algorithm_config import GeneticAlgorithmConfig
 from src.algorithm.hill_climbing_algorithm.hill_climbing_algorithm import HillClimbingAlgorithm
+from src.algorithm.memetic_algorithm.memetic_algorithm import MemeticAlgorithm
 from src.algorithm.random_search_algorithm.random_search_algorithm import RandomSearchAlgorithm
 from src.operators.crossover.crossover_parameters import CrossoverParameters
 from src.operators.initial_construction.initial_construction_parameters import InitialConstructionParameters
 from src.operators.mutation.mutation_parameters import MutationParameters
 from src.operators.repair.repair_parameters import RepairParameters
 from src.operators.selection.selection_parameters import SelectionParameters
+from src.problems.problem_sbrp.operators.assignment_improvement.population_assignment_improvement import \
+    PopulationAssignmentImprovement
 
 # Algoritmos que se pueden indicar en la clave "algorithm" de la configuración
 ALGORITHMS = {
     "GA": GeneticAlgorithm,
+    "MEMETIC": MemeticAlgorithm,
     "RANDOM_SEARCH": RandomSearchAlgorithm,
     "HILL_CLIMBING": HillClimbingAlgorithm,
 }
@@ -92,6 +96,14 @@ class GeneticAlgorithmExecutor:
         mutation_parameters = MutationParameters(problem=problem,
                                                  distance_operator=config.distance_operator)
 
+        local_search = None
+        if config.algorithm == "MEMETIC":
+            if config.assignment_improvement_operator is None:
+                raise ValueError("El algoritmo memético necesita un assignment_improvement_operator")
+            local_search = PopulationAssignmentImprovement(
+                config.assignment_improvement_operator, config.distance_operator, config.repair_operator,
+                elite=config.local_search_elite)
+
         algorithm_parameters = AlgorithmParameters(problem=problem,
                                                    objective_max=config.objective_max,
                                                    initial_population_size=config.initial_population_size,
@@ -112,7 +124,9 @@ class GeneticAlgorithmExecutor:
                                                    mutation_parameters=mutation_parameters,
                                                    mutation_operator=config.mutation_operator,
                                                    replacement_operator=config.replacement_operator,
-                                                   diversity_operator=config.diversity_operator
+                                                   diversity_operator=config.diversity_operator,
+                                                   local_search=local_search,
+                                                   local_search_interval=config.local_search_interval
                                                    )
         if config.algorithm not in ALGORITHMS:
             raise ValueError(f"Algoritmo desconocido: {config.algorithm}. Opciones: {', '.join(ALGORITHMS)}")

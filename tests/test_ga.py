@@ -69,6 +69,29 @@ def test_zero_generations_returns_the_best_of_the_initial_population(config_numb
     assert problem.is_feasible(problem.best_solution) and fitness == problem.objective_function(problem.best_solution)
 
 
+def test_memetic_local_search_runs_every_interval_and_keeps_the_best_solution_feasible(monkeypatch):
+    from src.problems.problem_sbrp.operators.assignment_improvement.population_assignment_improvement import         PopulationAssignmentImprovement
+    calls = []
+    step = PopulationAssignmentImprovement.__call__
+    monkeypatch.setattr(PopulationAssignmentImprovement, "__call__",
+                        lambda self, population, problem: calls.append(self.elite) or step(self, population, problem))
+    # Generaciones 0, 2 y 4 (la 6 es la última) en cada uno de los 4 repartos del portafolio
+    problem, fitness, *_ = run_ga(22, algorithm="MEMETIC", local_search_interval=2, local_search_elite=2)
+    assert calls == [2] * 12
+    assert problem.is_feasible(problem.best_solution) and fitness == problem.objective_function(problem.best_solution)
+
+
+def test_memetic_algorithm_is_reproducible():
+    first = run_ga(22, seed=5, algorithm="MEMETIC", local_search_interval=2, local_search_elite=2)
+    second = run_ga(22, seed=5, algorithm="MEMETIC", local_search_interval=2, local_search_elite=2)
+    assert first[1:3] == second[1:3]
+
+
+def test_memetic_algorithm_needs_an_assignment_improvement_operator():
+    with pytest.raises(ValueError, match="memético"):
+        run_ga(8, algorithm="MEMETIC")
+
+
 @pytest.mark.parametrize("config_number", [10, 11])
 def test_baselines_use_the_same_budget_as_the_ga(config_number):
     # Cada generación equivalente evalúa tantas soluciones como la población del GA

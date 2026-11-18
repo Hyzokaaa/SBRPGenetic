@@ -58,18 +58,9 @@ class FlowLocalSearchImprovementOperatorSBRP(AssignmentImprovementOperator):
         """Aplica rutas y asignación al problema; si el resultado no es factible o es peor, deja todo como estaba."""
         before_solution = problem.best_solution
         before_fitness = problem.objective_function(before_solution)
-        before_assignment = [student.assigned_stop for student in problem.students]
+        before_assignment = problem.assignment()
         stops_by_id = {stop.id: stop for stop in problem.stops}
-
-        def assign(stop_of):
-            for stop in problem.stops:
-                stop.num_assigned_students = 0
-            for student, stop in zip(problem.students, stop_of):
-                student.assigned_stop = stop
-                stop.num_assigned_students += 1
-            problem.clear_evaluation_cache()
-
-        assign([stops_by_id[stop_id] for stop_id in search.assignment()])
+        problem.set_assignment([stops_by_id[stop_id] for stop_id in search.assignment()])
         routes = []
         for order in search.orders():
             route = Route(stops=[problem.school] + [stops_by_id[stop_id] for stop_id in order] + [problem.school])
@@ -78,14 +69,9 @@ class FlowLocalSearchImprovementOperatorSBRP(AssignmentImprovementOperator):
         problem.best_solution = SolutionRouteSBRP(routes=routes)
         if problem.violations(problem.best_solution) or \
                 problem.objective_function(problem.best_solution) > before_fitness + EPSILON:
-            assign(before_assignment)
+            problem.set_assignment(before_assignment)
             problem.best_solution = before_solution
             return False
-        if problem.assign_solution is not None:
-            # Importación diferida para no crear un ciclo con el paquete de la asignación inicial
-            from src.problems.problem_sbrp.operators.initial_solution.stop_assignment.rebalance.\
-                stop_assignment_rebalancer import StopAssignmentRebalancer
-            StopAssignmentRebalancer.sync_and_validate(problem, problem.assign_solution)
         return True
 
 

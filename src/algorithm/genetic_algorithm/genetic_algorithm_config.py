@@ -43,7 +43,7 @@ class GeneticAlgorithmConfig:
         self.mutation_rate = None
         self.crossover_rate = None
         self.elitism_size = None
-        # Algoritmo a ejecutar: GA (por defecto) o una referencia (RANDOM_SEARCH, HILL_CLIMBING)
+        # Algoritmo a ejecutar: GA (por defecto), MEMETIC o una referencia (RANDOM_SEARCH, HILL_CLIMBING)
         self.algorithm = "GA"
         # Portafolio de asignaciones: si se indica, el algoritmo se ejecuta con cada una y se queda con la mejor
         self.stop_assign_portfolio = None
@@ -52,6 +52,11 @@ class GeneticAlgorithmConfig:
         # assignment_improvement_operator tras cada una (1 = una sola ejecución, sin mejora)
         self.assignment_improvement_operator = None
         self.assignment_rounds = 1
+        # Algoritmo memético (algorithm = MEMETIC): cada local_search_interval generaciones aplica
+        # assignment_improvement_operator a las local_search_elite mejores soluciones y la población sigue con la
+        # mejor asignación
+        self.local_search_interval = 5
+        self.local_search_elite = 1
 
     def load_from_file(self, config_file_path, instance_path):
         with open(config_file_path, 'r') as config_file:

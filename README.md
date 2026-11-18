@@ -206,6 +206,16 @@ aceptan soluciones factibles. `config10` (búsqueda aleatoria) y `config11` (esc
 python app/main.py --configs 8 10 11 --runs 5
 ```
 
+### Algoritmo memético
+Con `"algorithm": "MEMETIC"` se ejecuta el algoritmo genético (mismos operadores y presupuesto) con una búsqueda local
+por épocas: cada `local_search_interval` generaciones (5 por defecto), desde la población inicial y salvo en la última,
+aplica el `assignment_improvement_operator` a las `local_search_elite` mejores soluciones distintas (1 por defecto). Si
+alguna mejora a la mejor solución, la población adopta su asignación: la solución mejorada sustituye a la peor y las
+demás se reparan con la nueva asignación. Dentro de cada época la asignación sigue fija para todos los individuos.
+```json
+"algorithm": "MEMETIC", "local_search_interval": 5, "local_search_elite": 5
+```
+
 ### Informe de resultados
 `app/report.py` genera el informe de uno o varios lanzamientos: calidad respecto al mejor valor conocido, comparación
 con Schittekat et al. (2013), la tesis de Pérez Pérez (2020), el EDA de 2016 y los óptimos del MIP (con la prueba de

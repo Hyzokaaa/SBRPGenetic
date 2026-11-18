@@ -41,7 +41,9 @@ class AlgorithmParameters:
                  elitism_size: int = 1,
                  on_generation=None,
 
-                 repair_operator: RepairOperator = None
+                 repair_operator: RepairOperator = None,
+                 local_search=None,
+                 local_search_interval: int = 0
                  ):
 
         # Global Parameters
@@ -75,3 +77,8 @@ class AlgorithmParameters:
         # Extra Parameters
         self.repair_operator: RepairOperator = repair_operator
         self.repair_parameters: RepairParameters = repair_parameters
+
+        # Algoritmo memético: búsqueda local local_search(population, problem) -> (population, cambios), aplicada cada
+        # local_search_interval generaciones
+        self.local_search = local_search
+        self.local_search_interval = local_search_interval

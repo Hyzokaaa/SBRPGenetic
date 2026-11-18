@@ -50,6 +50,24 @@ class ProblemSBRP(Problem):
         # Invalida las evaluaciones guardadas en las soluciones congeladas (ver freeze)
         self._cache_version = getattr(self, "_cache_version", 0) + 1
 
+    def assignment(self) -> List[Stop]:
+        """Parada asignada a cada estudiante, en el orden de self.students (se restaura con set_assignment)."""
+        return [student.assigned_stop for student in self.students]
+
+    def set_assignment(self, stops: List[Stop]):
+        """Asigna a cada estudiante la parada indicada, recalcula la carga de las paradas y vacía la caché."""
+        for stop in self.stops:
+            stop.num_assigned_students = 0
+        for student, stop in zip(self.students, stops):
+            student.assigned_stop = stop
+            stop.num_assigned_students += 1
+        self.clear_evaluation_cache()
+        if self.assign_solution is not None:
+            # Importación diferida para no crear un ciclo con el paquete de la asignación inicial
+            from src.problems.problem_sbrp.operators.initial_solution.stop_assignment.rebalance.\
+                stop_assignment_rebalancer import StopAssignmentRebalancer
+            StopAssignmentRebalancer.sync_and_validate(self, self.assign_solution)
+
     def freeze(self, solution, signature=None):
         """
         Guarda en la solución su clave de caché, su entrada y su firma, para no recorrer sus rutas en cada consulta.

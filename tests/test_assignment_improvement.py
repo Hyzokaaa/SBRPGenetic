@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import CONFIGS, INSTANCES, operator, solution, synthetic_problem
+from conftest import CONFIGS, INSTANCES, load_problem, operator, population, solution, synthetic_problem
 from src.algorithm.genetic_algorithm.genetic_algorithm_config import GeneticAlgorithmConfig
 from src.algorithm.genetic_algorithm.genetic_algorithm_executor import GeneticAlgorithmExecutor
 from src.operators.distance.distance_euclidean import EuclideanDistance
@@ -173,3 +173,46 @@ def test_config22_is_feasible_and_never_worse_than_config19(instance):
     assert results["config22"] <= results["config19"] + 1e-9
     if instance.startswith("inst37"):
         assert results["config22"] == pytest.approx(178.276, abs=1e-3)  # óptimo probado (178.28)
+
+
+def test_set_assignment_restores_the_assignment_and_the_loads():
+    problem = problem_with([(0, 10), (2, 10)], [(0, 9), (2, 9), (1.5, 10)], [0, 1, 1], [[1, 2]], 5, 3)
+    saved = problem.assignment()
+    problem.set_assignment([problem.stops[0]] * 3)
+    assert [stop.num_assigned_students for stop in problem.stops] == [3, 0] and consistent(problem)
+    problem.set_assignment(saved)
+    assert problem.assignment() == saved and [stop.num_assigned_students for stop in problem.stops] == [1, 2]
+
+
+def population_step(improver, elite):
+    from src.problems.problem_sbrp.operators.assignment_improvement.population_assignment_improvement import \
+        PopulationAssignmentImprovement
+    return PopulationAssignmentImprovement(improver, EuclideanDistance(), operator("REPAIR_OPERATOR_SBRP"), elite=elite)
+
+
+def inst37_with_population(size=12):
+    problem = load_problem("real/inst37-7s10-100-c25-w20.xpress")
+    individuals = population(problem, "H_CLOSEST_NEIGHBOR_ROUTE_GENERATION_STRATEGY", size)
+    problem.update_best_solution(0, 0, False, individuals)
+    return problem, individuals
+
+
+def test_population_improvement_adopts_a_better_assignment_and_adapts_the_population():
+    problem, individuals = inst37_with_population()
+    before, assignment = problem.objective_function(problem.best_solution), problem.assignment()
+    improver = operator("COMPOSITE_ASSIGNMENT_IMPROVEMENT_OPERATOR_SBRP", operators=[REMOVAL, FLOW])
+    adapted, changes = population_step(improver, elite=3)(individuals, problem)
+    assert changes > 0 and problem.assignment() != assignment and consistent(problem)
+    assert len(adapted) == len(individuals) and adapted[0] is problem.best_solution
+    assert problem.objective_function(problem.best_solution) < before
+    # Con la nueva asignación, todos los individuos son factibles y ninguno es mejor que la solución mejorada
+    assert all(problem.is_feasible(s) for s in adapted)
+    assert min(map(problem.objective_function, adapted)) == problem.objective_function(problem.best_solution)
+
+
+def test_population_improvement_leaves_everything_as_it_was_when_nothing_improves():
+    problem, individuals = inst37_with_population()
+    best, assignment = problem.best_solution, problem.assignment()
+    adapted, changes = population_step(operator("NO_ASSIGNMENT_IMPROVEMENT_OPERATOR"), elite=3)(individuals, problem)
+    assert (adapted, changes) == (individuals, 0)
+    assert problem.best_solution is best and problem.assignment() == assignment

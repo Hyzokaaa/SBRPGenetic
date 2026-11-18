@@ -84,10 +84,13 @@ def describe(data: dict) -> dict:
     portfolio = data.get("stop_assign_portfolio")
     assignment = (f"Portafolio de {len(portfolio)} repartos" if portfolio
                   else spec_label(data.get("stop_assign_strategy")))
-    if algorithm == "GA":
-        search = (f"GA · cruce {spec_label(data.get('crossover_operator'))} · mutación "
+    if algorithm in ("GA", "MEMETIC"):
+        search = (f"{'Memético' if algorithm == 'MEMETIC' else 'GA'} · cruce {spec_label(data.get('crossover_operator'))} · mutación "
                   f"{spec_label(data.get('mutation_operator')).lower()} · {spec_label(data.get('selection_operator')).lower()}"
                   + (f" {data['tournament_size']}" if "TOURNAMENT" in str(data.get("selection_operator", "")) else ""))
+        if algorithm == "MEMETIC":
+            search += (f" · búsqueda local cada {data.get('local_search_interval', 5)} generaciones sobre "
+                       f"{data.get('local_search_elite', 1)} de élite")
     else:
         search = {"RANDOM_SEARCH": "Búsqueda aleatoria", "HILL_CLIMBING": "Escalada"}.get(algorithm, algorithm)
     improvement = data.get("assignment_improvement_operator")
