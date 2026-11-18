@@ -1,0 +1,120 @@
+from collections import Counter, deque
+
+from src.operators.distance.distance_operator import DistanceOperator
+
+
+class StudentFlow:
+    """
+    Reparto de los estudiantes entre las rutas como un flujo máximo: cada estudiante va a una parada visitada que
+    alcanza a pie y cada bus lleva como mucho bus_capacity estudiantes. En el SBRP el objetivo solo mide las rutas, así
+    que con las paradas y los buses decididos basta saber si existe un reparto factible, y el flujo lo encuentra (o
+    demuestra que no existe). Un grupo reúne a los estudiantes que alcanzan exactamente las mismas paradas, que son
+    intercambiables para el flujo.
+
+    Un estado es (route_of, flow, load): la ruta de cada parada visitada, cuántos estudiantes de cada grupo lleva
+    cada ruta y la carga de cada ruta. Las rutas son conjuntos de identificadores de paradas.
+    """
+
+    def __init__(self, problem, distance_operator: DistanceOperator):
+        self.problem = problem
+        self.capacity = problem.bus_capacity
+        self.distance = distance_operator
+        reach = [frozenset(stop.id for stop in problem.stops
+                           if distance_operator.calculate_distance(student.coordinates, stop.coordinates)
+                           <= problem.w_distance) for student in problem.students]
+        self.student_reach = reach
+        index = {}
+        self.group_reach, self.group_students = [], []
+        for student, stops in enumerate(reach):
+            if stops not in index:
+                index[stops] = len(self.group_reach)
+                self.group_reach.append(stops)
+                self.group_students.append([])
+            self.group_students[index[stops]].append(student)
+        self.total = len(reach)
+
+    def start(self, routes):
+        """
+        Estado factible para las rutas partiendo de la asignación actual del problema: los estudiantes que no encajan
+        en ella se colocan con caminos de aumento. None si no existe ningún reparto factible.
+        """
+        route_of = {stop: r for r, stops in enumerate(routes) for stop in stops}
+        flow = [{} for _ in routes]
+        load = [0] * len(routes)
+        pending = Counter()
+        students = self.problem.students
+        for group, members in enumerate(self.group_students):
+            for student in members:
+                stop = students[student].assigned_stop
+                route = route_of.get(stop.id) if stop is not None and stop.id in self.group_reach[group] else None
+                if route is None or load[route] >= self.capacity:
+                    pending[group] += 1
+                    continue
+                flow[route][group] = flow[route].get(group, 0) + 1
+                load[route] += 1
+        if not self.place(route_of, flow, load, pending):
+            return None
+        return route_of, flow, load
+
+    def place(self, route_of, flow, load, pending) -> bool:
+        """
+        Coloca las unidades pendientes de cada grupo con caminos de aumento: un grupo entra en una ruta alcanzable y,
+        si está llena, otro grupo de esa ruta pasa a otra ruta alcanzable, hasta llegar a una ruta con sitio.
+        """
+        capacity, group_reach = self.capacity, self.group_reach
+        for group, units in pending.items():
+            while units:
+                starts = {route_of[s] for s in group_reach[group] if s in route_of}
+                if not starts:
+                    return False
+                parent = {r: None for r in starts}
+                expanded = set()  # un grupo ya expandido no añade rutas nuevas
+                queue, found = deque(sorted(starts)), None
+                while queue:
+                    route = queue.popleft()
+                    if load[route] < capacity:
+                        found = route
+                        break
+                    for other in flow[route]:
+                        if other in expanded:
+                            continue
+                        expanded.add(other)
+                        for stop in group_reach[other]:
+                            target = route_of.get(stop)
+                            if target is not None and target not in parent:
+                                parent[target] = (other, route)
+                                queue.append(target)
+                if found is None:
+                    return False
+                push, route = min(units, capacity - load[found]), found
+                while parent[route] is not None:
+                    other, previous = parent[route]
+                    push = min(push, flow[previous][other])
+                    route = previous
+                route = found
+                load[found] += push
+                while parent[route] is not None:
+                    other, previous = parent[route]
+                    flow[route][other] = flow[route].get(other, 0) + push
+                    flow[previous][other] -= push
+                    if not flow[previous][other]:
+                        del flow[previous][other]
+                    route = previous
+                flow[route][group] = flow[route].get(group, 0) + push
+                units -= push
+        return True
+
+    def assignment(self, routes, flow):
+        """Parada de cada estudiante: las unidades de cada grupo en cada ruta, a la parada de la ruta más cercana."""
+        stop_of = [None] * self.total
+        stops = {stop.id: stop for stop in self.problem.stops}
+        students = self.problem.students
+        for group, members in enumerate(self.group_students):
+            queue = list(members)
+            for r, amounts in enumerate(flow):
+                for _ in range(amounts.get(group, 0)):
+                    student = queue.pop()
+                    options = sorted(self.group_reach[group] & routes[r])
+                    stop_of[student] = min(options, key=lambda s: (
+                        self.distance.calculate_distance(students[student].coordinates, stops[s].coordinates), s))
+        return stop_of

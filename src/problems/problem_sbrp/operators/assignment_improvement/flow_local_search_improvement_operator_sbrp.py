@@ -1,10 +1,12 @@
 import time
-from collections import Counter, deque
+from collections import Counter
 
 from src.operators.distance.distance_operator import DistanceOperator
 from src.problems.problem_sbrp.model.route import Route
 from src.problems.problem_sbrp.operators.assignment_improvement.assignment_improvement_operator import \
     AssignmentImprovementOperator
+from src.problems.problem_sbrp.operators.flow.route_sequencer import RouteSequencer
+from src.problems.problem_sbrp.operators.flow.student_flow import StudentFlow
 from src.problems.problem_sbrp.problem_sbrp import ProblemSBRP
 from src.problems.problem_sbrp.solution_route_sbrp import SolutionRouteSBRP
 
@@ -77,190 +79,38 @@ class FlowLocalSearchImprovementOperatorSBRP(AssignmentImprovementOperator):
 
 class FlowSearch:
     """
-    Estado de la búsqueda: rutas (conjuntos de paradas) y un flujo de grupos de estudiantes a rutas. Un grupo reúne a
-    los estudiantes que alcanzan exactamente las mismas paradas, que son intercambiables para el flujo.
+    Estado de la búsqueda: rutas (conjuntos de paradas) y un flujo de grupos de estudiantes a rutas (StudentFlow). Cada
+    ruta se recorre en el orden más corto conocido (RouteSequencer).
     """
 
     def __init__(self, problem: ProblemSBRP, distance_operator: DistanceOperator, neighbors: int, exact_size: int):
         self.problem = problem
         self.capacity = problem.bus_capacity
         self.fleet = len(problem.vehicles)
-        self.exact_size = exact_size
-        matrix = problem.distance_matrix
-        size = len(problem.stops) + 1
-        self.matrix = [[float(matrix[a][b]) for b in range(size)] for a in range(size)]
-        self.distance = distance_operator
-        reach = [frozenset(stop.id for stop in problem.stops
-                           if distance_operator.calculate_distance(student.coordinates, stop.coordinates)
-                           <= problem.w_distance) for student in problem.students]
-        self.student_reach = reach
-        index = {}
-        self.group_reach, self.group_students = [], []
-        for student, stops in enumerate(reach):
-            if stops not in index:
-                index[stops] = len(self.group_reach)
-                self.group_reach.append(stops)
-                self.group_students.append([])
-            self.group_students[index[stops]].append(student)
-        self.total = len(reach)
+        self.students = StudentFlow(problem, distance_operator)
+        self.sequencer = RouteSequencer(problem, exact_size)
+        self.group_reach = self.students.group_reach
+        self.total = self.students.total
+        self.tour = self.sequencer.tour
+        matrix = self.sequencer.matrix
         self.ids = sorted(stop.id for stop in problem.stops)
-        self.near = {s: sorted((t for t in self.ids if t != s), key=lambda t: (self.matrix[s][t], t))[:neighbors]
+        self.near = {s: sorted((t for t in self.ids if t != s), key=lambda t: (matrix[s][t], t))[:neighbors]
                      for s in self.ids}
-        self.tours = {}
         self.routes, self.route_of, self.flow, self.load = [], {}, [], []
-
-    # ---------- rutas ----------
-
-    def tour(self, stops: frozenset):
-        """(longitud, orden) del recorrido más corto conocido escuela → paradas → escuela."""
-        if stops not in self.tours:
-            ordered = tuple(sorted(stops))
-            self.tours[stops] = self.exact(ordered) if len(ordered) <= self.exact_size else self.heuristic(ordered)
-        return self.tours[stops]
-
-    def length(self, order) -> float:
-        matrix = self.matrix
-        path = [0] + list(order) + [0]
-        return sum(matrix[a][b] for a, b in zip(path, path[1:]))
-
-    def exact(self, subset):
-        matrix, size = self.matrix, len(subset)
-        if size == 0:
-            return 0.0, ()
-        if size == 1:
-            return 2 * matrix[0][subset[0]], subset
-        best = {(1 << i, i): (matrix[0][subset[i]], -1) for i in range(size)}
-        for mask in range(1, 1 << size):
-            for last in range(size):
-                current = best.get((mask, last))
-                if current is None:
-                    continue
-                for following in range(size):
-                    if mask & (1 << following):
-                        continue
-                    key = (mask | (1 << following), following)
-                    value = current[0] + matrix[subset[last]][subset[following]]
-                    if value < best.get(key, (float("inf"),))[0]:
-                        best[key] = (value, last)
-        full = (1 << size) - 1
-        end = min(range(size), key=lambda i: (best[(full, i)][0] + matrix[subset[i]][0], i))
-        order, mask, last = [], full, end
-        while last != -1:
-            order.append(subset[last])
-            mask, last = mask ^ (1 << last), best[(mask, last)][1]
-        return best[(full, end)][0] + matrix[subset[end]][0], tuple(reversed(order))
-
-    def heuristic(self, subset):
-        matrix = self.matrix
-        order = []
-        for stop in sorted(subset, key=lambda s: (-matrix[0][s], s)):  # inserción más barata, de lejos a cerca
-            path = [0] + order + [0]
-            position = min(range(len(path) - 1), key=lambda i: (
-                matrix[path[i]][stop] + matrix[stop][path[i + 1]] - matrix[path[i]][path[i + 1]], i))
-            order.insert(position, stop)
-        return self.local_search(order)
-
-    def local_search(self, order):
-        """2-opt y or-opt hasta que ninguno acorta el recorrido."""
-        matrix = self.matrix
-        order = list(order)
-        improved = True
-        while improved:
-            improved = False
-            path = [0] + order + [0]
-            for i in range(1, len(path) - 2):
-                for j in range(i + 1, len(path) - 1):
-                    if matrix[path[i - 1]][path[j]] + matrix[path[i]][path[j + 1]] < \
-                            matrix[path[i - 1]][path[i]] + matrix[path[j]][path[j + 1]] - EPSILON:
-                        path[i:j + 1] = reversed(path[i:j + 1])
-                        improved = True
-            order = path[1:-1]
-            for k in range(len(order)):
-                stop, rest = order[k], order[:k] + order[k + 1:]
-                base = self.length(order)
-                position = min(range(len(rest) + 1), key=lambda i: (self.length(rest[:i] + [stop] + rest[i:]), i))
-                candidate = rest[:position] + [stop] + rest[position:]
-                if self.length(candidate) < base - EPSILON:
-                    order = candidate
-                    improved = True
-        return self.length(order), tuple(order)
-
-    # ---------- flujo ----------
 
     def reset(self, routes) -> bool:
         """Toma las rutas de partida (conservando su orden si es más corto) y calcula un flujo factible."""
         for order in routes:
-            stops = frozenset(order)
-            known = self.tour(stops)
-            if len(stops) > self.exact_size:
-                known = min(known, self.local_search(order))
-            given = self.length(order)
-            self.tours[stops] = known if known[0] <= given else (given, tuple(order))
+            self.sequencer.remember(order)
         self.routes = [frozenset(order) for order in routes]
-        self.route_of = {stop: r for r, stops in enumerate(self.routes) for stop in stops}
-        self.flow = [{} for _ in self.routes]
-        self.load = [0] * len(self.routes)
-        # Se parte de la asignación actual; los estudiantes que no encajan en ella se colocan con caminos de aumento
-        pending = Counter()
-        students = self.problem.students
-        for group, members in enumerate(self.group_students):
-            for student in members:
-                stop = students[student].assigned_stop
-                route = self.route_of.get(stop.id) if stop is not None and stop.id in self.group_reach[group] else None
-                if route is None or self.load[route] >= self.capacity:
-                    pending[group] += 1
-                    continue
-                self.flow[route][group] = self.flow[route].get(group, 0) + 1
-                self.load[route] += 1
-        return self.place(self.route_of, self.flow, self.load, pending)
+        state = self.students.start(self.routes)
+        if state is None:
+            return False
+        self.route_of, self.flow, self.load = state
+        return True
 
     def place(self, route_of, flow, load, pending) -> bool:
-        """
-        Coloca las unidades pendientes de cada grupo con caminos de aumento: un grupo entra en una ruta alcanzable y,
-        si está llena, otro grupo de esa ruta pasa a otra ruta alcanzable, hasta llegar a una ruta con sitio.
-        """
-        capacity, group_reach = self.capacity, self.group_reach
-        for group, units in pending.items():
-            while units:
-                starts = {route_of[s] for s in group_reach[group] if s in route_of}
-                if not starts:
-                    return False
-                parent = {r: None for r in starts}
-                expanded = set()  # un grupo ya expandido no añade rutas nuevas
-                queue, found = deque(sorted(starts)), None
-                while queue:
-                    route = queue.popleft()
-                    if load[route] < capacity:
-                        found = route
-                        break
-                    for other in flow[route]:
-                        if other in expanded:
-                            continue
-                        expanded.add(other)
-                        for stop in group_reach[other]:
-                            target = route_of.get(stop)
-                            if target is not None and target not in parent:
-                                parent[target] = (other, route)
-                                queue.append(target)
-                if found is None:
-                    return False
-                push, route = min(units, capacity - load[found]), found
-                while parent[route] is not None:
-                    other, previous = parent[route]
-                    push = min(push, flow[previous][other])
-                    route = previous
-                route = found
-                load[found] += push
-                while parent[route] is not None:
-                    other, previous = parent[route]
-                    flow[route][other] = flow[route].get(other, 0) + push
-                    flow[previous][other] -= push
-                    if not flow[previous][other]:
-                        del flow[previous][other]
-                    route = previous
-                flow[route][group] = flow[route].get(group, 0) + push
-                units -= push
-        return True
+        return self.students.place(route_of, flow, load, pending)
 
     def check(self, changes, extra):
         """Estado resultante de un movimiento si es factible (None si no). changes: {ruta: nuevas paradas}."""
@@ -364,16 +214,5 @@ class FlowSearch:
         return [self.tour(stops)[1] for stops in self.routes]
 
     def assignment(self):
-        """Parada de cada estudiante: las unidades de cada grupo en cada ruta, a la parada de la ruta más cercana."""
-        stop_of = [None] * self.total
-        stops = {stop.id: stop for stop in self.problem.stops}
-        students = self.problem.students
-        for group, members in enumerate(self.group_students):
-            queue = list(members)
-            for r, amounts in enumerate(self.flow):
-                for _ in range(amounts.get(group, 0)):
-                    student = queue.pop()
-                    options = sorted(self.group_reach[group] & self.routes[r])
-                    stop_of[student] = min(options, key=lambda s: (
-                        self.distance.calculate_distance(students[student].coordinates, stops[s].coordinates), s))
-        return stop_of
+        """Parada de cada estudiante según el flujo actual."""
+        return self.students.assignment(self.routes, self.flow)
