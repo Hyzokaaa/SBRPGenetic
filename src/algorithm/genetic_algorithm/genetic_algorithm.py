@@ -99,6 +99,12 @@ class GeneticAlgorithm(OptimizationAlgorithm):
         """
         return population, best_iteration
 
+    def educate(self, child, parameters):
+        """
+        Punto de extensión para cada hijo antes de entrar en la población (tras la mutación). El algoritmo genético
+        no hace nada; el memético mejora sus rutas.
+        """
+
     @staticmethod
     def best_fitness(problem):
         return problem.objective_function(problem.best_solution) if problem.best_solution is not None else None
@@ -189,6 +195,8 @@ class GeneticAlgorithm(OptimizationAlgorithm):
                 if random.random() < self.diversity_operator.mutation_rate(parameters.mutation_rate):
                     self.mutate(child)
                     self.generation_stats['mutations'] += 1
+
+                self.educate(child, parameters)
 
                 # Control de duplicados: se muta el hijo mientras sea idéntico a otro de la nueva población
                 signature = problem.solution_signature(child)

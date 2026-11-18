@@ -57,6 +57,9 @@ class GeneticAlgorithmConfig:
         # mejor asignación
         self.local_search_interval = 5
         self.local_search_elite = 1
+        # Algoritmo memético: route_improvement_operator mejora las rutas de cada hijo con probabilidad education_rate
+        self.route_improvement_operator = None
+        self.education_rate = 1.0
 
     def load_from_file(self, config_file_path, instance_path):
         with open(config_file_path, 'r') as config_file:

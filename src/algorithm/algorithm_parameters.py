@@ -43,7 +43,9 @@ class AlgorithmParameters:
 
                  repair_operator: RepairOperator = None,
                  local_search=None,
-                 local_search_interval: int = 0
+                 local_search_interval: int = 0,
+                 route_improvement=None,
+                 education_rate: float = 0.0
                  ):
 
         # Global Parameters
@@ -82,3 +84,7 @@ class AlgorithmParameters:
         # local_search_interval generaciones
         self.local_search = local_search
         self.local_search_interval = local_search_interval
+        # Algoritmo memético: mejora de las rutas de cada hijo, route_improvement.improve(solution, problem), con
+        # probabilidad education_rate
+        self.route_improvement = route_improvement
+        self.education_rate = education_rate

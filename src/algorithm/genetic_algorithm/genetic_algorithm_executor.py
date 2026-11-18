@@ -98,11 +98,12 @@ class GeneticAlgorithmExecutor:
 
         local_search = None
         if config.algorithm == "MEMETIC":
-            if config.assignment_improvement_operator is None:
+            if config.local_search_interval and config.assignment_improvement_operator is None:
                 raise ValueError("El algoritmo memético necesita un assignment_improvement_operator")
-            local_search = PopulationAssignmentImprovement(
-                config.assignment_improvement_operator, config.distance_operator, config.repair_operator,
-                elite=config.local_search_elite)
+            if config.local_search_interval:
+                local_search = PopulationAssignmentImprovement(
+                    config.assignment_improvement_operator, config.distance_operator, config.repair_operator,
+                    elite=config.local_search_elite)
 
         algorithm_parameters = AlgorithmParameters(problem=problem,
                                                    objective_max=config.objective_max,
@@ -126,7 +127,10 @@ class GeneticAlgorithmExecutor:
                                                    replacement_operator=config.replacement_operator,
                                                    diversity_operator=config.diversity_operator,
                                                    local_search=local_search,
-                                                   local_search_interval=config.local_search_interval
+                                                   local_search_interval=config.local_search_interval,
+                                                   route_improvement=config.route_improvement_operator
+                                                   if config.algorithm == "MEMETIC" else None,
+                                                   education_rate=config.education_rate
                                                    )
         if config.algorithm not in ALGORITHMS:
             raise ValueError(f"Algoritmo desconocido: {config.algorithm}. Opciones: {', '.join(ALGORITHMS)}")

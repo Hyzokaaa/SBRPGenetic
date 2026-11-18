@@ -54,4 +54,6 @@ class Operators(Enum):
     COMPOSITE_MUTATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.mutation.composite_mutation_operator_sbrp.CompositeMutationOperatorSBRP"
     SWAP_MUTATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.mutation.swap_mutation_operator_sbrp.SwapMutationOperatorSBRP"
 
+    ROUTE_LOCAL_SEARCH_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.route_improvement.route_local_search_operator_sbrp.RouteLocalSearchOperatorSBRP"
+
     REPAIR_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.repair.repair_operator_sbrp.RepairOperatorSBRP"
