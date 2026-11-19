@@ -3,6 +3,8 @@ from src.problems.problem_sbrp.operators.flow.route_sequencer import RouteSequen
 from src.problems.problem_sbrp.operators.flow.student_flow import StudentFlow
 from src.problems.problem_sbrp.solution_route_sbrp import SolutionRouteSBRP
 
+MISSING_CACHE_SIZE = 200000
+
 
 class StopSpace:
     """
@@ -23,6 +25,7 @@ class StopSpace:
         self.near = {s: sorted((t for t in ids if t != s), key=lambda t: (matrix[s][t], t))[:neighbors] for s in ids}
         # Paradas que alcanza a pie al menos un estudiante (las demás nunca hacen falta)
         self.reachable = frozenset().union(*self.flow.group_reach)
+        self._missing = {}
 
     @staticmethod
     def of(problem) -> "StopSpace":
@@ -41,11 +44,21 @@ class StopSpace:
         return [route for route in routes if route]
 
     def missing(self, routes) -> int:
-        """Estudiantes que no se pueden colocar con esas rutas (0 si el reparto es factible)."""
-        return sum(self.flow.solve(routes)[1].values())
+        """
+        Estudiantes que no se pueden colocar con esas rutas (0 si el reparto es factible). Es el total menos el flujo
+        máximo, que no depende del punto de partida, así que se guarda por rutas: la mutación lo calcula al comprobar
+        la factibilidad y la evaluación de la solución lo reutiliza.
+        """
+        key = tuple(routes)
+        count = self._missing.get(key)
+        if count is None:
+            if len(self._missing) >= MISSING_CACHE_SIZE:
+                self._missing.clear()
+            count = self._missing[key] = sum(self.flow.solve(routes)[1].values())
+        return count
 
     def feasible(self, routes) -> bool:
-        return 0 < len(routes) <= self.fleet and self.flow.start(routes) is not None
+        return 0 < len(routes) <= self.fleet and not self.missing(routes)
 
     def length(self, routes) -> float:
         return sum(self.sequencer.tour(route)[0] for route in routes)

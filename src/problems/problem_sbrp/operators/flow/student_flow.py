@@ -83,7 +83,8 @@ class StudentFlow:
         Coloca unidades del grupo con caminos de aumento: el grupo entra en una ruta alcanzable y, si está llena, otro
         grupo de esa ruta pasa a otra ruta alcanzable, hasta llegar a una ruta con sitio. Devuelve las que no caben.
         """
-        capacity, group_reach = self.capacity, self.group_reach
+        capacity, group_reach, routes = self.capacity, self.group_reach, len(load)
+        targets = {}  # rutas que alcanza cada grupo, en el orden de sus paradas (route_of no cambia aquí)
         while units:
             starts = {route_of[s] for s in group_reach[group] if s in route_of}
             if not starts:
@@ -96,13 +97,17 @@ class StudentFlow:
                 if load[route] < capacity:
                     found = route
                     break
+                if len(parent) == routes:
+                    continue  # todas las rutas ya están en la cola: expandir no añade nada
                 for other in flow[route]:
                     if other in expanded:
                         continue
                     expanded.add(other)
-                    for stop in group_reach[other]:
-                        target = route_of.get(stop)
-                        if target is not None and target not in parent:
+                    reached = targets.get(other)
+                    if reached is None:
+                        reached = targets[other] = self.routes_of(other, route_of)
+                    for target in reached:
+                        if target not in parent:
                             parent[target] = (other, route)
                             queue.append(target)
             if found is None:
@@ -124,6 +129,15 @@ class StudentFlow:
             flow[route][group] = flow[route].get(group, 0) + push
             units -= push
         return 0
+
+    def routes_of(self, group, route_of):
+        """Rutas que alcanza el grupo, sin repetir y en el orden en que aparecen sus paradas."""
+        reached = {}
+        for stop in self.group_reach[group]:
+            target = route_of.get(stop)
+            if target is not None:
+                reached.setdefault(target, None)
+        return tuple(reached)
 
     def assignment(self, routes, flow):
         """Parada de cada estudiante: las unidades de cada grupo en cada ruta, a la parada de la ruta más cercana."""

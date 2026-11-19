@@ -45,26 +45,34 @@ class RouteSequencer:
             return 0.0, ()
         if size == 1:
             return 2 * matrix[0][subset[0]], subset
-        best = {(1 << i, i): (matrix[0][subset[i]], -1) for i in range(size)}
+        # cost[mask * size + last]: recorrido más corto que sale de la escuela, visita mask y acaba en last
+        inf = float("inf")
+        cost, previous = [inf] * ((1 << size) * size), [-1] * ((1 << size) * size)
+        rows = [[matrix[a][b] for b in subset] for a in subset]
+        for i in range(size):
+            cost[(1 << i) * size + i] = matrix[0][subset[i]]
         for mask in range(1, 1 << size):
+            base = mask * size
             for last in range(size):
-                current = best.get((mask, last))
-                if current is None:
+                current = cost[base + last]
+                if current == inf:
                     continue
+                row = rows[last]
                 for following in range(size):
-                    if mask & (1 << following):
+                    bit = 1 << following
+                    if mask & bit:
                         continue
-                    key = (mask | (1 << following), following)
-                    value = current[0] + matrix[subset[last]][subset[following]]
-                    if value < best.get(key, (float("inf"),))[0]:
-                        best[key] = (value, last)
+                    key = (mask | bit) * size + following
+                    value = current + row[following]
+                    if value < cost[key]:
+                        cost[key], previous[key] = value, last
         full = (1 << size) - 1
-        end = min(range(size), key=lambda i: (best[(full, i)][0] + matrix[subset[i]][0], i))
+        end = min(range(size), key=lambda i: (cost[full * size + i] + matrix[subset[i]][0], i))
         order, mask, last = [], full, end
         while last != -1:
             order.append(subset[last])
-            mask, last = mask ^ (1 << last), best[(mask, last)][1]
-        return best[(full, end)][0] + matrix[subset[end]][0], tuple(reversed(order))
+            mask, last = mask ^ (1 << last), previous[mask * size + last]
+        return cost[full * size + end] + matrix[subset[end]][0], tuple(reversed(order))
 
     def heuristic(self, subset):
         matrix = self.matrix
