@@ -83,12 +83,14 @@ class FlowSearch:
     ruta se recorre en el orden más corto conocido (RouteSequencer).
     """
 
-    def __init__(self, problem: ProblemSBRP, distance_operator: DistanceOperator, neighbors: int, exact_size: int):
+    def __init__(self, problem: ProblemSBRP, distance_operator: DistanceOperator, neighbors: int, exact_size: int,
+                 students: StudentFlow = None, sequencer: RouteSequencer = None):
+        """students y sequencer permiten reutilizar los de otra búsqueda sobre el mismo problema (ver StopSpace)."""
         self.problem = problem
         self.capacity = problem.bus_capacity
         self.fleet = len(problem.vehicles)
-        self.students = StudentFlow(problem, distance_operator)
-        self.sequencer = RouteSequencer(problem, exact_size)
+        self.students = students if students is not None else StudentFlow(problem, distance_operator)
+        self.sequencer = sequencer if sequencer is not None else RouteSequencer(problem, exact_size)
         self.group_reach = self.students.group_reach
         self.total = self.students.total
         self.tour = self.sequencer.tour
@@ -195,9 +197,10 @@ class FlowSearch:
         moves.sort(key=lambda move: (move[0], move[1]))
         return moves
 
-    def run(self, deadline: float) -> int:
+    def run(self, deadline: float, max_moves: int = None) -> int:
+        """Aplica movimientos hasta que ninguno mejora, se agota el plazo o se llega a max_moves (si se indica)."""
         moves = 0
-        while time.time() < deadline:
+        while time.time() < deadline and (max_moves is None or moves < max_moves):
             for _, _, changes, extra in self.neighbours():
                 if time.time() >= deadline:
                     return moves

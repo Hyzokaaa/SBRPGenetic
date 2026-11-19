@@ -27,10 +27,11 @@ if str(ROOT) not in sys.path:
 
 from app.main import CONFIGS_DIR, create_session, execute_session, find_instances, relative_to_root, \
     resolve  # noqa: E402
-from src.problems.problem_sbrp.algorithm.genetic_algorithm.operators_enum import Operators  # noqa: E402
+from src.problems.problem_sbrp.algorithm.genetic_algorithm.operators_enum import Operators, \
+    STOP_SPACE_OPERATORS  # noqa: E402
 
 # Factores de la rejilla: clave de la configuración y niveles (nombres del enumerado de operadores)
-OPERATOR_NAMES = [operator.name for operator in Operators]
+OPERATOR_NAMES = [operator.name for operator in Operators if operator.name not in STOP_SPACE_OPERATORS]
 FACTORS = {
     "stop_assign_strategy": [n for n in OPERATOR_NAMES if n.endswith("_STRATEGY") and "STUDENT" in n],
     "route_generator_strategy": [n for n in OPERATOR_NAMES if "ROUTE_GENERAT" in n],

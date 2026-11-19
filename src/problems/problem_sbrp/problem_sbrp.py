@@ -24,6 +24,9 @@ class ProblemSBRP(Problem):
         self.assign_solution = None
         self.best_solution = None
         self.distance_matrix = None
+        # Factibilidad: "assignment" comprueba las rutas con la asignación fija de estudiantes a paradas; "flow" solo
+        # exige que exista un reparto factible de los estudiantes entre las paradas visitadas (ver StopSpace)
+        self.feasibility = "assignment"
         # Caché de evaluaciones (distancia y restricciones) indexada por la secuencia de paradas de las rutas
         self._evaluation_cache = OrderedDict()
 
@@ -67,6 +70,31 @@ class ProblemSBRP(Problem):
             from src.problems.problem_sbrp.operators.initial_solution.stop_assignment.rebalance.\
                 stop_assignment_rebalancer import StopAssignmentRebalancer
             StopAssignmentRebalancer.sync_and_validate(self, self.assign_solution)
+
+    def set_feasibility(self, feasibility: str):
+        if feasibility not in ("assignment", "flow"):
+            raise ValueError(f"Factibilidad desconocida: {feasibility}. Opciones: assignment, flow")
+        self.feasibility = feasibility
+        self.clear_evaluation_cache()
+
+    def apply_flow_assignment(self, solution=None) -> bool:
+        """
+        Con factibilidad por flujo, asigna a cada estudiante la parada que le da el reparto de la solución (por defecto,
+        la mejor), para que la asignación del problema sea coherente con ella. False si no hay reparto factible.
+        """
+        from src.problems.problem_sbrp.operators.flow.stop_space import StopSpace  # diferida: evita un ciclo
+        solution = self.best_solution if solution is None else solution
+        if solution is None:
+            return False
+        space = StopSpace.of(self)
+        stops = space.assignment(space.routes(solution))
+        if stops is None:
+            return False
+        self.set_assignment(stops)
+        for route in solution.get_representation():
+            route.students = sum(space.stops_by_id[stop.id].num_assigned_students for stop in route.stops
+                                 if stop.id != self.school.id)
+        return True
 
     def freeze(self, solution, signature=None):
         """
@@ -189,7 +217,7 @@ class ProblemSBRP(Problem):
             route_ids = [stop_id for stop_id in ids if stop_id != school_id]
             visits.update(route_ids)
             load = sum(loads.get(stop_id, 0) for stop_id in route_ids)
-            if load > self.bus_capacity:
+            if load > self.bus_capacity and self.feasibility == "assignment":
                 violations.append(f"Ruta {i} excede la capacidad: {load} > {self.bus_capacity}")
                 degree += load - self.bus_capacity
 
@@ -199,7 +227,7 @@ class ProblemSBRP(Problem):
             violations.append(f"Rutas utilizadas exceden la flota: {used_routes} > {len(self.vehicles)}")
             degree += used_routes - len(self.vehicles)
 
-        missing = sorted(mandatory - set(visits))
+        missing = sorted(mandatory - set(visits)) if self.feasibility == "assignment" else []
         if missing:
             violations.append(f"Paradas con estudiantes sin visitar: {missing}")
             degree += sum(loads[stop_id] for stop_id in missing)
@@ -207,6 +235,14 @@ class ProblemSBRP(Problem):
         if duplicated:
             violations.append(f"Paradas visitadas más de una vez: {duplicated}")
             degree += sum(visits[stop_id] - 1 for stop_id in duplicated)
+
+        if self.feasibility == "flow":
+            from src.problems.problem_sbrp.operators.flow.stop_space import StopSpace  # diferida: evita un ciclo
+            space = StopSpace.of(self)
+            unplaced = space.missing(space.routes(solution))
+            if unplaced:
+                violations.append(f"Estudiantes sin parada alcanzable o sin sitio en un bus: {unplaced}")
+                degree += unplaced
 
         return violations, degree
 

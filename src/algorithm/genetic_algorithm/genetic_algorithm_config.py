@@ -59,6 +59,9 @@ class GeneticAlgorithmConfig:
         self.local_search_elite = 1
         # Algoritmo memético: route_improvement_operator mejora las rutas de cada hijo con probabilidad education_rate
         self.route_improvement_operator = None
+        # Factibilidad del problema: "assignment" (asignación fija) o "flow" (espacio de paradas: basta con que exista
+        # un reparto factible de los estudiantes entre las paradas visitadas)
+        self.feasibility = "assignment"
         self.education_rate = 1.0
 
     def load_from_file(self, config_file_path, instance_path):

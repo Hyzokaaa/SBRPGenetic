@@ -5,8 +5,11 @@ import pytest
 from conftest import groupings, operator, operator_names, visited_stops
 from src.operators.distance.distance_euclidean import EuclideanDistance
 from src.operators.mutation.mutation_parameters import MutationParameters
+from src.problems.problem_sbrp.algorithm.genetic_algorithm.operators_enum import STOP_SPACE_OPERATORS
 
-MUTATIONS = [name for name in operator_names("MUTATION") if "DIVERSITY" not in name]
+# Las del espacio de paradas cambian las paradas visitadas a propósito: se prueban en test_stop_space
+MUTATIONS = [name for name in operator_names("MUTATION")
+             if "DIVERSITY" not in name and name not in STOP_SPACE_OPERATORS]
 INTRA_ROUTE = ["SWAP_MUTATION_OPERATOR_SBRP", "REORDER_SEGMENT_MUTATION_OPERATOR_SBRP",
                "BEST_REORDER_SEGMENT_MUTATION_OPERATOR_SBRP"]
 INTER_ROUTE = ["RELOCATE_MUTATION_OPERATOR_SBRP", "EXCHANGE_MUTATION_OPERATOR_SBRP"]

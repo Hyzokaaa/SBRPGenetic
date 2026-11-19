@@ -17,7 +17,7 @@ from src.operators.distance.distance_euclidean import EuclideanDistance
 from src.operators.initial_construction.initial_construction_parameters import InitialConstructionParameters
 from src.operators.mutation.mutation_parameters import MutationParameters
 from src.operators.repair.repair_parameters import RepairParameters
-from src.problems.problem_sbrp.algorithm.genetic_algorithm.operators_enum import Operators
+from src.problems.problem_sbrp.algorithm.genetic_algorithm.operators_enum import Operators, STOP_SPACE_OPERATORS
 from src.problems.problem_sbrp.data_io.file_data_input_sbrp import FileDataInputSBRP
 from src.problems.problem_sbrp.model.school import School
 from src.problems.problem_sbrp.operators.initial_solution.initial_solution_conform_operator_sbrp import \
@@ -32,7 +32,7 @@ DEFAULTS = {"assignment": "H_STUDENT_TO_CLOSEST_STOP_STRATEGY", "route_generator
 
 def families() -> dict:
     """Nombres del enumerado de operadores por familia (las del laboratorio y las de una configuración)."""
-    names = [operator.name for operator in Operators]
+    names = [operator.name for operator in Operators if operator.name not in STOP_SPACE_OPERATORS]
     return {
         "assignment": [n for n in names if n.endswith("_STRATEGY") and "STUDENT" in n],
         "route_generator": [n for n in names if "ROUTE_GENERAT" in n],

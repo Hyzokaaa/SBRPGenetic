@@ -38,6 +38,26 @@ class StudentFlow:
         Estado factible para las rutas partiendo de la asignación actual del problema: los estudiantes que no encajan
         en ella se colocan con caminos de aumento. None si no existe ningún reparto factible.
         """
+        route_of, flow, load, pending = self.initial(routes)
+        if not self.place(route_of, flow, load, pending):
+            return None
+        return route_of, flow, load
+
+    def solve(self, routes):
+        """
+        Coloca a todos los estudiantes que puede, partiendo de la asignación actual del problema. Devuelve el estado y
+        cuántos estudiantes de cada grupo quedan sin sitio (vacío si el reparto es factible).
+        """
+        route_of, flow, load, pending = self.initial(routes)
+        missing = Counter()
+        for group, units in pending.items():
+            left = self.push(group, units, route_of, flow, load)
+            if left:
+                missing[group] = left
+        return (route_of, flow, load), missing
+
+    def initial(self, routes):
+        """Estado con los estudiantes cuya parada asignada está en las rutas y cabe, y los que quedan pendientes."""
         route_of = {stop: r for r, stops in enumerate(routes) for stop in stops}
         flow = [{} for _ in routes]
         load = [0] * len(routes)
@@ -52,57 +72,58 @@ class StudentFlow:
                     continue
                 flow[route][group] = flow[route].get(group, 0) + 1
                 load[route] += 1
-        if not self.place(route_of, flow, load, pending):
-            return None
-        return route_of, flow, load
+        return route_of, flow, load, pending
 
     def place(self, route_of, flow, load, pending) -> bool:
+        """Coloca todas las unidades pendientes de cada grupo; False si alguna no cabe (el estado queda a medias)."""
+        return all(not self.push(group, units, route_of, flow, load) for group, units in pending.items())
+
+    def push(self, group, units, route_of, flow, load) -> int:
         """
-        Coloca las unidades pendientes de cada grupo con caminos de aumento: un grupo entra en una ruta alcanzable y,
-        si está llena, otro grupo de esa ruta pasa a otra ruta alcanzable, hasta llegar a una ruta con sitio.
+        Coloca unidades del grupo con caminos de aumento: el grupo entra en una ruta alcanzable y, si está llena, otro
+        grupo de esa ruta pasa a otra ruta alcanzable, hasta llegar a una ruta con sitio. Devuelve las que no caben.
         """
         capacity, group_reach = self.capacity, self.group_reach
-        for group, units in pending.items():
-            while units:
-                starts = {route_of[s] for s in group_reach[group] if s in route_of}
-                if not starts:
-                    return False
-                parent = {r: None for r in starts}
-                expanded = set()  # un grupo ya expandido no añade rutas nuevas
-                queue, found = deque(sorted(starts)), None
-                while queue:
-                    route = queue.popleft()
-                    if load[route] < capacity:
-                        found = route
-                        break
-                    for other in flow[route]:
-                        if other in expanded:
-                            continue
-                        expanded.add(other)
-                        for stop in group_reach[other]:
-                            target = route_of.get(stop)
-                            if target is not None and target not in parent:
-                                parent[target] = (other, route)
-                                queue.append(target)
-                if found is None:
-                    return False
-                push, route = min(units, capacity - load[found]), found
-                while parent[route] is not None:
-                    other, previous = parent[route]
-                    push = min(push, flow[previous][other])
-                    route = previous
-                route = found
-                load[found] += push
-                while parent[route] is not None:
-                    other, previous = parent[route]
-                    flow[route][other] = flow[route].get(other, 0) + push
-                    flow[previous][other] -= push
-                    if not flow[previous][other]:
-                        del flow[previous][other]
-                    route = previous
-                flow[route][group] = flow[route].get(group, 0) + push
-                units -= push
-        return True
+        while units:
+            starts = {route_of[s] for s in group_reach[group] if s in route_of}
+            if not starts:
+                return units
+            parent = {r: None for r in starts}
+            expanded = set()  # un grupo ya expandido no añade rutas nuevas
+            queue, found = deque(sorted(starts)), None
+            while queue:
+                route = queue.popleft()
+                if load[route] < capacity:
+                    found = route
+                    break
+                for other in flow[route]:
+                    if other in expanded:
+                        continue
+                    expanded.add(other)
+                    for stop in group_reach[other]:
+                        target = route_of.get(stop)
+                        if target is not None and target not in parent:
+                            parent[target] = (other, route)
+                            queue.append(target)
+            if found is None:
+                return units
+            push, route = min(units, capacity - load[found]), found
+            while parent[route] is not None:
+                other, previous = parent[route]
+                push = min(push, flow[previous][other])
+                route = previous
+            route = found
+            load[found] += push
+            while parent[route] is not None:
+                other, previous = parent[route]
+                flow[route][other] = flow[route].get(other, 0) + push
+                flow[previous][other] -= push
+                if not flow[previous][other]:
+                    del flow[previous][other]
+                route = previous
+            flow[route][group] = flow[route].get(group, 0) + push
+            units -= push
+        return 0
 
     def assignment(self, routes, flow):
         """Parada de cada estudiante: las unidades de cada grupo en cada ruta, a la parada de la ruta más cercana."""

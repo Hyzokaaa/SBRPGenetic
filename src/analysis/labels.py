@@ -40,11 +40,17 @@ OPERATOR_LABELS = {
     "EXCHANGE_MUTATION_OPERATOR_SBRP": "Intercambiar paradas entre rutas",
     "COMPOSITE_MUTATION_OPERATOR_SBRP": "Compuesta",
     "SWAP_MUTATION_OPERATOR_SBRP": "Intercambio (swap)",
+    "ROUTE_INHERITANCE_CROSSOVER_OPERATOR_SBRP": "Herencia de buses (espacio de paradas)",
+    "STOP_MUTATION_OPERATOR_SBRP": "Cambiar paradas (espacio de paradas)",
     # Piezas fijas del problema (las mismas en todas las configuraciones)
     "PROBLEM_SBRP": "SBRP (rutas escolares con selección de paradas)",
     "EUCLIDEAN_DISTANCE": "Euclídea",
     "INITIAL_SOLUTION_OPERATOR_SBRP": "Construcción de la población inicial",
     "REPAIR_OPERATOR_SBRP": "Reparación (capacidad, flota y paradas)",
+    "STOP_SPACE_INITIAL_SOLUTION_OPERATOR_SBRP": "Construcción inicial con paradas diversas",
+    "FLOW_REPAIR_OPERATOR_SBRP": "Reparación por flujo (espacio de paradas)",
+    "FLOW_EDUCATION_OPERATOR_SBRP": "Educación por flujo (espacio de paradas)",
+    "ROUTE_LOCAL_SEARCH_OPERATOR_SBRP": "Educación de rutas (2-opt y reubicación)",
 }
 PARAMETER_LABELS = {"school_weight": "peso escuela", "neighbors": "vecinas", "random_probability": "p",
                     "pressure": "presión", "stagnation": "k", "fraction": "fracción"}

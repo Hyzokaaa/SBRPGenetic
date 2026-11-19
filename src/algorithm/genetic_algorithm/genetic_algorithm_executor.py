@@ -77,6 +77,7 @@ class GeneticAlgorithmExecutor:
         if construct:
             problem_parameters = config.data_input.conform()
             problem.construct(problem_parameters=problem_parameters)
+            problem.set_feasibility(config.feasibility or "assignment")
 
         initial_construction_parameters = InitialConstructionParameters(
             problem=problem,
@@ -136,4 +137,8 @@ class GeneticAlgorithmExecutor:
             raise ValueError(f"Algoritmo desconocido: {config.algorithm}. Opciones: {', '.join(ALGORITHMS)}")
         optimization_algorithm = ALGORITHMS[config.algorithm]()
 
-        return optimization_algorithm.optimize(algorithm_parameters)
+        result = optimization_algorithm.optimize(algorithm_parameters)
+        if problem.feasibility == "flow":
+            # La asignación del problema pasa a ser la del reparto de la mejor solución
+            problem.apply_flow_assignment()
+        return result

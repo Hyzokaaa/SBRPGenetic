@@ -10,6 +10,7 @@ class Operators(Enum):
     MANHATTAN_DISTANCE = "src.operators.distance.distance_manhattan.ManhattanDistance"
 
     INITIAL_SOLUTION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.initial_solution.initial_solution_conform_operator_sbrp.InitialSolutionOperatorSBRP"
+    STOP_SPACE_INITIAL_SOLUTION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.initial_solution.stop_space_initial_solution_operator_sbrp.StopSpaceInitialSolutionOperatorSBRP"
 
     H_STUDENT_TO_STOP_CLOSEST_TO_SCHOOL_STRATEGY = "src.problems.problem_sbrp.operators.initial_solution.stop_assignment.strategy.h_student_to_stop_closest_to_school_strategy.HStudentToStopClosestToSchoolStrategy"
     H_STUDENT_TO_STOP_CLOSEST_TO_CENTROID_STRATEGY = "src.problems.problem_sbrp.operators.initial_solution.stop_assignment.strategy.h_student_to_stop_closest_to_centroid_strategy.HStudentToStopClosestToCentroidStrategy"
@@ -45,6 +46,7 @@ class Operators(Enum):
     UNIFORM_CROSSOVER_OPERATOR = "src.operators.crossover.uniform_crossover_operator.UniformCrossoverOperator"
     EAX_CROSSOVER_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.crossover.eax_crossover_operator_sbrp.EAXCrossoverOperatorSBRP"
     SHARED_EDGE_RUIN_CROSSOVER_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.crossover.shared_edge_ruin_crossover_operator_sbrp.SharedEdgeRuinCrossoverOperatorSBRP"
+    ROUTE_INHERITANCE_CROSSOVER_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.crossover.route_inheritance_crossover_operator_sbrp.RouteInheritanceCrossoverOperatorSBRP"
     BCRC_CROSSOVER_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.crossover.bcrc_crossover_operator_sbrp.BCRCCrossoverOperatorSBRP"
 
     REORDER_SEGMENT_MUTATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.mutation.reorder_segment_mutation_operator_sbrp.ReorderSegmentMutationOperatorSBRP"
@@ -52,8 +54,19 @@ class Operators(Enum):
     RELOCATE_MUTATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.mutation.relocate_mutation_operator_sbrp.RelocateMutationOperatorSBRP"
     EXCHANGE_MUTATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.mutation.exchange_mutation_operator_sbrp.ExchangeMutationOperatorSBRP"
     COMPOSITE_MUTATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.mutation.composite_mutation_operator_sbrp.CompositeMutationOperatorSBRP"
+    STOP_MUTATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.mutation.stop_mutation_operator_sbrp.StopMutationOperatorSBRP"
     SWAP_MUTATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.mutation.swap_mutation_operator_sbrp.SwapMutationOperatorSBRP"
 
+    FLOW_EDUCATION_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.route_improvement.flow_education_operator_sbrp.FlowEducationOperatorSBRP"
     ROUTE_LOCAL_SEARCH_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.route_improvement.route_local_search_operator_sbrp.RouteLocalSearchOperatorSBRP"
 
+    FLOW_REPAIR_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.repair.flow_repair_operator_sbrp.FlowRepairOperatorSBRP"
     REPAIR_OPERATOR_SBRP = "src.problems.problem_sbrp.operators.repair.repair_operator_sbrp.RepairOperatorSBRP"
+
+
+# Operadores del espacio de paradas: cambian qué paradas se visitan y solo tienen sentido con factibilidad por flujo
+# ("feasibility": "flow"). La rejilla y el laboratorio, que trabajan con la asignación fija, no los usan.
+STOP_SPACE_OPERATORS = frozenset({
+    "STOP_SPACE_INITIAL_SOLUTION_OPERATOR_SBRP", "ROUTE_INHERITANCE_CROSSOVER_OPERATOR_SBRP",
+    "STOP_MUTATION_OPERATOR_SBRP", "FLOW_REPAIR_OPERATOR_SBRP", "FLOW_EDUCATION_OPERATOR_SBRP",
+})
