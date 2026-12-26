@@ -59,6 +59,7 @@ class ProblemSBRP(Problem):
         problema se referencian entre sí, así que sin esto su memoria no se liberaría hasta la recolección de ciclos.
         """
         self._stop_space = None
+        self._exact_tours = None
         self.clear_evaluation_cache()
 
     def assignment(self) -> List[Stop]:

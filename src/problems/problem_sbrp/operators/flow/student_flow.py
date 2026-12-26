@@ -50,8 +50,9 @@ class StudentFlow:
         """
         route_of, flow, load, pending = self.initial(routes)
         missing = Counter()
+        targets = {}
         for group, units in pending.items():
-            left = self.push(group, units, route_of, flow, load)
+            left = self.push(group, units, route_of, flow, load, targets)
             if left:
                 missing[group] = left
         return (route_of, flow, load), missing
@@ -75,30 +76,38 @@ class StudentFlow:
         return route_of, flow, load, pending
 
     def place(self, route_of, flow, load, pending) -> bool:
-        """Coloca todas las unidades pendientes de cada grupo; False si alguna no cabe (el estado queda a medias)."""
-        return all(not self.push(group, units, route_of, flow, load) for group, units in pending.items())
+        """Coloca todas las unidades pendientes de cada grupo; False si alguna no cabe (el estado ya no sirve)."""
+        if not pending:
+            return True
+        targets = {}
+        return all(not self.push(group, units, route_of, flow, load, targets) for group, units in pending.items())
 
-    def push(self, group, units, route_of, flow, load) -> int:
+    def push(self, group, units, route_of, flow, load, targets=None) -> int:
         """
         Coloca unidades del grupo con caminos de aumento: el grupo entra en una ruta alcanzable y, si está llena, otro
         grupo de esa ruta pasa a otra ruta alcanzable, hasta llegar a una ruta con sitio. Devuelve las que no caben.
+        targets guarda las rutas que alcanza cada grupo, en el orden de sus paradas; se puede compartir entre llamadas
+        con el mismo route_of. La búsqueda es en anchura, así que la primera ruta con sitio que entra en la cola es la
+        primera que saldría de ella: se para al encontrarla.
         """
-        capacity, group_reach, routes = self.capacity, self.group_reach, len(load)
-        targets = {}  # rutas que alcanza cada grupo, en el orden de sus paradas (route_of no cambia aquí)
+        capacity, routes = self.capacity, len(load)
+        if targets is None:
+            targets = {}
+        starts = targets.get(group)
+        if starts is None:
+            starts = targets[group] = self.routes_of(group, route_of)
+        if not starts:
+            return units
+        starts = sorted(starts)
         while units:
-            starts = {route_of[s] for s in group_reach[group] if s in route_of}
-            if not starts:
-                return units
-            parent = {r: None for r in starts}
+            found = next((r for r in starts if load[r] < capacity), None)
+            parent = dict.fromkeys(starts)
             expanded = set()  # un grupo ya expandido no añade rutas nuevas
-            queue, found = deque(sorted(starts)), None
-            while queue:
+            queue = deque(starts)
+            while queue and found is None:
                 route = queue.popleft()
-                if load[route] < capacity:
-                    found = route
-                    break
                 if len(parent) == routes:
-                    continue  # todas las rutas ya están en la cola: expandir no añade nada
+                    break  # todas las rutas están ya en la cola y ninguna tiene sitio
                 for other in flow[route]:
                     if other in expanded:
                         continue
@@ -109,7 +118,12 @@ class StudentFlow:
                     for target in reached:
                         if target not in parent:
                             parent[target] = (other, route)
+                            if load[target] < capacity:
+                                found = target
+                                break
                             queue.append(target)
+                    if found is not None:
+                        break
             if found is None:
                 return units
             push, route = min(units, capacity - load[found]), found

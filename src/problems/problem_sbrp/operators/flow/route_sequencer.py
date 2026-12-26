@@ -1,4 +1,6 @@
 EPSILON = 1e-7
+# Recorridos exactos que se conservan por problema
+EXACT_CACHE_SIZE = 100000
 
 
 class RouteSequencer:
@@ -17,12 +19,25 @@ class RouteSequencer:
         size = len(problem.stops) + 1
         self.matrix = [[float(matrix[a][b]) for b in range(size)] for a in range(size)]
         self.tours = {}
+        self.exact_tours = self.shared_exact_tours(problem)
+
+    @staticmethod
+    def shared_exact_tours(problem):
+        """
+        Recorridos exactos ya calculados del problema. Solo dependen de las distancias, así que los comparten todas las
+        búsquedas sobre él (el memético hace una por solución de la élite); tours sigue siendo propio de cada una.
+        """
+        shared = getattr(problem, "_exact_tours", None)
+        if shared is None or shared[0] is not problem.distance_matrix:
+            shared = problem._exact_tours = (problem.distance_matrix, {})
+        return shared[1]
 
     def tour(self, stops: frozenset):
         """(longitud, orden) del recorrido más corto conocido escuela → paradas → escuela."""
         if stops not in self.tours:
             ordered = tuple(sorted(stops))
-            self.tours[stops] = self.exact(ordered) if len(ordered) <= self.exact_size else self.heuristic(ordered)
+            self.tours[stops] = self.shared_exact(ordered) if len(ordered) <= self.exact_size \
+                else self.heuristic(ordered)
         return self.tours[stops]
 
     def remember(self, order):
@@ -38,6 +53,14 @@ class RouteSequencer:
         matrix = self.matrix
         path = [0] + list(order) + [0]
         return sum(matrix[a][b] for a, b in zip(path, path[1:]))
+
+    def shared_exact(self, subset):
+        found = self.exact_tours.get(subset)
+        if found is None:
+            if len(self.exact_tours) >= EXACT_CACHE_SIZE:
+                self.exact_tours.clear()
+            found = self.exact_tours[subset] = self.exact(subset)
+        return found
 
     def exact(self, subset):
         matrix, size = self.matrix, len(subset)
