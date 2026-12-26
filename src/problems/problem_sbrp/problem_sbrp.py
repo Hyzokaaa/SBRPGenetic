@@ -53,6 +53,14 @@ class ProblemSBRP(Problem):
         # Invalida las evaluaciones guardadas en las soluciones congeladas (ver freeze)
         self._cache_version = getattr(self, "_cache_version", 0) + 1
 
+    def release_caches(self):
+        """
+        Libera las cachés al terminar de resolver el problema (se recalculan si se vuelve a evaluar). El StopSpace y el
+        problema se referencian entre sí, así que sin esto su memoria no se liberaría hasta la recolección de ciclos.
+        """
+        self._stop_space = None
+        self.clear_evaluation_cache()
+
     def assignment(self) -> List[Stop]:
         """Parada asignada a cada estudiante, en el orden de self.students (se restaura con set_assignment)."""
         return [student.assigned_stop for student in self.students]

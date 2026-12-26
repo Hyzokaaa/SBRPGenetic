@@ -3,7 +3,8 @@ from src.problems.problem_sbrp.operators.flow.route_sequencer import RouteSequen
 from src.problems.problem_sbrp.operators.flow.student_flow import StudentFlow
 from src.problems.problem_sbrp.solution_route_sbrp import SolutionRouteSBRP
 
-MISSING_CACHE_SIZE = 200000
+# Repartos guardados: se reutilizan enseguida (mutación y evaluación) y cada clave ocupa varios KB en las instancias grandes
+MISSING_CACHE_SIZE = 20000
 
 
 class StopSpace:

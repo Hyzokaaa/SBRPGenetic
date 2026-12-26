@@ -37,6 +37,7 @@ class GeneticAlgorithmExecutor:
         best, best_label, results, total_time = None, None, [], 0.0
         for label, strategy in zip(config.stop_assign_portfolio_labels, config.stop_assign_portfolio):
             result = self.execute_rounds(config, type(config.problem)(), strategy, on_generation)
+            result[0].release_caches()
             total_time += result[3]
             results.append((label, result[1]))
             if result[1] is not None and (best is None or best[1] is None or (
