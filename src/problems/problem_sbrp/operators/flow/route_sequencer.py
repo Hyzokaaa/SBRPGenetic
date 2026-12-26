@@ -1,3 +1,5 @@
+from src.native import held_karp
+
 EPSILON = 1e-7
 # Recorridos exactos que se conservan por problema
 EXACT_CACHE_SIZE = 100000
@@ -68,6 +70,8 @@ class RouteSequencer:
             return 0.0, ()
         if size == 1:
             return 2 * matrix[0][subset[0]], subset
+        if held_karp.native is not None and size <= held_karp.MAX_SIZE:
+            return held_karp.solve(matrix, subset)  # mismo resultado, compilado
         # cost[mask * size + last]: recorrido más corto que sale de la escuela, visita mask y acaba en last
         inf = float("inf")
         cost, previous = [inf] * ((1 << size) * size), [-1] * ((1 << size) * size)

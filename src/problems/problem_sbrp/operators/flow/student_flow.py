@@ -1,5 +1,6 @@
 from collections import Counter, deque
 
+from src.native import student_flow as compiled
 from src.operators.distance.distance_operator import DistanceOperator
 
 
@@ -32,6 +33,9 @@ class StudentFlow:
                 self.group_students.append([])
             self.group_students[index[stops]].append(student)
         self.total = len(reach)
+        # Con pocos grupos, pasar los datos a C cuesta más que resolverlo en Python (el resultado es el mismo)
+        self.native_reach = compiled.Reach(self.group_reach) \
+            if compiled.native is not None and len(self.group_reach) >= compiled.MIN_GROUPS else None
 
     def start(self, routes):
         """
@@ -50,6 +54,10 @@ class StudentFlow:
         """
         route_of, flow, load, pending = self.initial(routes)
         missing = Counter()
+        if self.native_reach is not None and pending:
+            left = compiled.place(self.native_reach, self.capacity, route_of, flow, load, pending, False)
+            missing.update({group: units for group, units in zip(pending, left) if units})
+            return (route_of, flow, load), missing
         targets = {}
         for group, units in pending.items():
             left = self.push(group, units, route_of, flow, load, targets)
@@ -79,6 +87,8 @@ class StudentFlow:
         """Coloca todas las unidades pendientes de cada grupo; False si alguna no cabe (el estado ya no sirve)."""
         if not pending:
             return True
+        if self.native_reach is not None:
+            return compiled.place(self.native_reach, self.capacity, route_of, flow, load, pending, True) is not None
         targets = {}
         return all(not self.push(group, units, route_of, flow, load, targets) for group, units in pending.items())
 
