@@ -1,0 +1,49 @@
+{
+    "instance_path": "path/to/instance",
+    "problem": "PROBLEM_SBRP",
+    "distance_operator": "EUCLIDEAN_DISTANCE",
+    "initial_construction_operator": "STOP_SPACE_INITIAL_SOLUTION_OPERATOR_SBRP",
+    "stop_assign_portfolio": [
+        "H_STUDENT_TO_STOP_CLOSEST_TO_SCHOOL_STRATEGY",
+        {
+            "name": "H_STUDENT_TO_FEWEST_STOPS_STRATEGY",
+            "params": {
+                "school_weight": 0.0
+            }
+        },
+        {
+            "name": "H_STUDENT_TO_FEWEST_STOPS_STRATEGY",
+            "params": {
+                "school_weight": 1.0
+            }
+        },
+        {
+            "name": "H_STUDENT_TO_FEWEST_STOPS_STRATEGY",
+            "params": {
+                "school_weight": 3.0
+            }
+        }
+    ],
+    "route_generator_strategy": "H_CLOSEST_NEIGHBOR_ROUTE_GENERATION_STRATEGY",
+    "selection_operator": "TOURNAMENT_SELECTION_OPERATOR",
+    "crossover_operator": "ROUTE_INHERITANCE_CROSSOVER_OPERATOR_SBRP",
+    "repair_operator": "FLOW_REPAIR_OPERATOR_SBRP",
+    "route_improvement_operator": {
+        "name": "FLOW_EDUCATION_OPERATOR_SBRP",
+        "params": {
+            "max_moves": null,
+            "time_limit": 600
+        }
+    },
+    "mutation_operator": "STOP_MUTATION_OPERATOR_SBRP",
+    "objective_max": false,
+    "tournament_size": 2,
+    "number_of_selected_solutions": 2,
+    "initial_population_size": 12,
+    "max_iter": 50,
+    "max_stagnation_iter": 10,
+    "crossover_rate": 1.0,
+    "mutation_rate": 0.0,
+    "algorithm": "HYBRID_GA",
+    "feasibility": "flow"
+}

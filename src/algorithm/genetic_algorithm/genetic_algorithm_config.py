@@ -43,9 +43,10 @@ class GeneticAlgorithmConfig:
         self.mutation_rate = None
         self.crossover_rate = None
         self.elitism_size = None
-        # Algoritmo a ejecutar: GA (por defecto), MEMETIC o una referencia (RANDOM_SEARCH, HILL_CLIMBING)
+        # Algoritmo a ejecutar: GA (por defecto), MEMETIC, HYBRID_GA o una referencia (RANDOM_SEARCH, HILL_CLIMBING)
         self.algorithm = "GA"
-        # Portafolio de asignaciones: si se indica, el algoritmo se ejecuta con cada una y se queda con la mejor
+        # Portafolio de asignaciones: si se indica, el algoritmo se ejecuta con cada una y se queda con la mejor (con
+        # HYBRID_GA se ejecuta una vez y las asignaciones se reparten entre las soluciones iniciales)
         self.stop_assign_portfolio = None
         self.stop_assign_portfolio_labels = None
         # Mejora de la asignación entre ejecuciones: hasta assignment_rounds ejecuciones del algoritmo, aplicando
@@ -57,7 +58,8 @@ class GeneticAlgorithmConfig:
         # mejor asignación
         self.local_search_interval = 5
         self.local_search_elite = 1
-        # Algoritmo memético: route_improvement_operator mejora las rutas de cada hijo con probabilidad education_rate
+        # Algoritmo memético: route_improvement_operator mejora las rutas de cada hijo con probabilidad education_rate.
+        # Algoritmo genético híbrido (algorithm = HYBRID_GA): lo aplica siempre, a cada solución inicial y a cada hijo
         self.route_improvement_operator = None
         # Factibilidad del problema: "assignment" (asignación fija) o "flow" (espacio de paradas: basta con que exista
         # un reparto factible de los estudiantes entre las paradas visitadas)

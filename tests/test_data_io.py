@@ -53,6 +53,7 @@ def test_all_configs_load():
         # Cada algoritmo necesita sus operadores: el GA cruce y mutación, la escalada mutación
         genetic = ["crossover_operator", "mutation_operator", "selection_operator"]
         required = {"GA": genetic, "MEMETIC": genetic + ["assignment_improvement_operator"],
+                    "HYBRID_GA": genetic + ["route_improvement_operator"],
                     "HILL_CLIMBING": ["mutation_operator"], "RANDOM_SEARCH": []}[config.algorithm]
         assert config.repair_operator is not None, path.name
         assert all(getattr(config, key) is not None for key in required), path.name

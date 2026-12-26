@@ -4,6 +4,7 @@ from src.algorithm.algorithm_parameters import AlgorithmParameters
 from src.algorithm.genetic_algorithm.genetic_algorithm import GeneticAlgorithm
 from src.algorithm.genetic_algorithm.genetic_algorithm_config import GeneticAlgorithmConfig
 from src.algorithm.hill_climbing_algorithm.hill_climbing_algorithm import HillClimbingAlgorithm
+from src.algorithm.hybrid_genetic_algorithm.hybrid_genetic_algorithm import HybridGeneticAlgorithm
 from src.algorithm.memetic_algorithm.memetic_algorithm import MemeticAlgorithm
 from src.algorithm.random_search_algorithm.random_search_algorithm import RandomSearchAlgorithm
 from src.operators.crossover.crossover_parameters import CrossoverParameters
@@ -18,6 +19,7 @@ from src.problems.problem_sbrp.operators.assignment_improvement.population_assig
 ALGORITHMS = {
     "GA": GeneticAlgorithm,
     "MEMETIC": MemeticAlgorithm,
+    "HYBRID_GA": HybridGeneticAlgorithm,
     "RANDOM_SEARCH": RandomSearchAlgorithm,
     "HILL_CLIMBING": HillClimbingAlgorithm,
 }
@@ -30,8 +32,9 @@ class GeneticAlgorithmExecutor:
         ejecuta una vez por asignación, cada vez sobre un problema nuevo y con el presupuesto completo de la
         configuración, y devuelve el mejor resultado; el tiempo es la suma de todas las ejecuciones. El problema
         devuelto indica la asignación ganadora (assignment_label) y el resultado de cada una (portfolio_results).
+        El genético híbrido no repite la ejecución: reparte las asignaciones entre las soluciones de su población.
         """
-        if not config.stop_assign_portfolio:
+        if not config.stop_assign_portfolio or config.algorithm == "HYBRID_GA":
             return self.execute_rounds(config, config.problem, config.stop_assign_strategy, on_generation)
 
         best, best_label, results, total_time = None, None, [], 0.0
@@ -75,6 +78,9 @@ class GeneticAlgorithmExecutor:
 
     def execute_once(self, config: GeneticAlgorithmConfig, problem, stop_assign_strategy, on_generation=None,
                      construct: bool = True):
+        mixed_portfolio = config.stop_assign_portfolio if config.algorithm == "HYBRID_GA" else None
+        if mixed_portfolio and config.feasibility != "flow":
+            raise ValueError("El algoritmo genético híbrido solo admite un portafolio con \"feasibility\": \"flow\"")
         if construct:
             problem_parameters = config.data_input.conform()
             problem.construct(problem_parameters=problem_parameters)
@@ -84,7 +90,8 @@ class GeneticAlgorithmExecutor:
             problem=problem,
             distance_operator=config.distance_operator,
             stop_assign_strategy=stop_assign_strategy,
-            route_generator_strategy=config.route_generator_strategy)
+            route_generator_strategy=config.route_generator_strategy,
+            stop_assign_portfolio=mixed_portfolio)
 
         selection_parameters = SelectionParameters(problem=problem,
                                                    objective_max=config.objective_max,
@@ -131,7 +138,7 @@ class GeneticAlgorithmExecutor:
                                                    local_search=local_search,
                                                    local_search_interval=config.local_search_interval,
                                                    route_improvement=config.route_improvement_operator
-                                                   if config.algorithm == "MEMETIC" else None,
+                                                   if config.algorithm in ("MEMETIC", "HYBRID_GA") else None,
                                                    education_rate=config.education_rate
                                                    )
         if config.algorithm not in ALGORITHMS:

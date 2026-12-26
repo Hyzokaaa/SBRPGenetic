@@ -154,8 +154,8 @@ que se le indiquen en `operators` (por defecto, cierre y sustitución) mientras 
 `assignment_rounds` mayor que 1, el algoritmo se vuelve a ejecutar con la nueva asignación mientras la mejora siga
 cambiando algo. Dentro de cada ejecución la asignación es fija.
 
-Todas las configuraciones tienen el mismo presupuesto: población inicial de 200 y 100 generaciones (en las de
-portafolio, 25 por cada una de sus 4 asignaciones). En el lanzamiento común de las 20 configuraciones (120 instancias,
+Todas las configuraciones salvo `config23` (ver «Algoritmo genético híbrido») tienen el mismo presupuesto: población
+inicial de 200 y 100 generaciones (en las de portafolio, 25 por cada una de sus 4 asignaciones). En el lanzamiento común de las 20 configuraciones (120 instancias,
 10 semillas comunes, `--common-seeds`) la prueba de Friedman encuentra diferencias significativas (p < 1e-200) y
 `config22` tiene el mejor rango medio; los post-hoc de Holm, Finner y Li la separan de todas salvo de `config19`, a la
 que la prueba de Wilcoxon pareada sí la separa (mejora 69 instancias, iguala 51 y no empeora ninguna, p < 1e-12).
@@ -214,6 +214,25 @@ alguna mejora a la mejor solución, la población adopta su asignación: la solu
 demás se reparan con la nueva asignación. Dentro de cada época la asignación sigue fija para todos los individuos.
 ```json
 "algorithm": "MEMETIC", "local_search_interval": 5, "local_search_elite": 5
+```
+
+### Algoritmo genético híbrido
+Con `"algorithm": "HYBRID_GA"` se evoluciona una población pequeña de óptimos locales: el `route_improvement_operator` se
+aplica a cada solución inicial y a cada hijo antes de que entre en la población, así que el cruce combina siempre
+soluciones ya mejoradas. Cada hijo que no repite a otro entra enseguida y sale la peor solución; una generación son tantos
+hijos como individuos. Con `"feasibility": "flow"` las paradas, las rutas y la asignación se deciden a la vez, y las
+asignaciones de `stop_assign_portfolio` se reparten entre las soluciones iniciales de una sola ejecución. No usa
+`replacement_operator` ni `elitism_size`.
+```json
+"algorithm": "HYBRID_GA", "feasibility": "flow", "initial_population_size": 12,
+"route_improvement_operator": {"name": "FLOW_EDUCATION_OPERATOR_SBRP", "params": {"max_moves": null, "time_limit": 600}}
+```
+`max_moves: null` lleva cada búsqueda hasta su óptimo local. `time_limit` (en segundos, por búsqueda) es solo una
+protección: si se alcanzara, el resultado dejaría de depender solo de la semilla. `config23` usa este algoritmo con los
+operadores del espacio de paradas y para tras 10 generaciones sin mejorar. Es experimental: aún no se ha evaluado en las
+120 instancias.
+```bash
+python app/main.py --configs 22 23 --runs 5 --common-seeds
 ```
 
 ### Informe de resultados
