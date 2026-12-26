@@ -20,6 +20,7 @@ const PARAMETER_LABELS: Record<string, string> = {
   selection_operator: 'Selección', tournament_size: 'Tamaño del torneo', number_of_selected_solutions: 'Padres por cruce',
   crossover_operator: 'Cruce', crossover_rate: 'Probabilidad de cruce', repair_operator: 'Reparación',
   mutation_operator: 'Mutación', mutation_rate: 'Probabilidad de mutación', replacement_operator: 'Reemplazo',
+  route_improvement_operator: 'Búsqueda local de cada hijo', feasibility: 'Factibilidad',
   diversity_operator: 'Diversidad', elitism_size: 'Élite (mejores que pasan sin cambios)', objective_max: 'Maximizar',
   assignment_improvement_operator: 'Mejora de la asignación', assignment_rounds: 'Rondas de mejora de la asignación',
 }
@@ -76,6 +77,7 @@ export function ConfigPage() {
 
   const { description } = data
   const json = data.json as Record<string, unknown>
+  const hybrid = data.algorithm === 'HYBRID_GA'
   const resultColumns: Column<ConfigDetail['results'][number]>[] = [
     { key: 'launch', header: 'Lanzamiento', sort: (row) => row.launch, render: (row) => <span className="font-medium text-heading">{launchDate(row.launch)}</span> },
     { key: 'size', header: 'Instancias × semillas', numeric: true, render: (row) => `${row.instances} × ${row.seeds}` },
@@ -89,7 +91,7 @@ export function ConfigPage() {
   return (
     <>
       <PageHeader title={data.name} crumbs={crumbs}
-        objective={data.recommended ? 'La configuración recomendada: la mejor validada en las 120 instancias' : `Configuración ${data.algorithm === 'GA' ? 'del algoritmo genético' : `de ${description.search.toLowerCase()}`}`}
+        objective={data.recommended ? 'La configuración recomendada: la mejor validada en las 120 instancias' : `Configuración ${hybrid ? 'del algoritmo genético híbrido' : data.algorithm === 'GA' ? 'del algoritmo genético' : `de ${description.search.toLowerCase()}`}`}
         context={data.recommended ? <Badge tone="primary">recomendada</Badge> : undefined}
         action={
           <div className="flex flex-wrap gap-2">
@@ -107,12 +109,15 @@ export function ConfigPage() {
             <Step number={1} title="Reparto de estudiantes entre paradas">
               {description.portfolio.length ? (
                 <>
-                  <p>Prueba {description.portfolio.length} repartos y se queda con la mejor solución:</p>
+                  <p>{hybrid
+                    ? `Mezcla en la población inicial ${description.portfolio.length} repartos:`
+                    : `Prueba ${description.portfolio.length} repartos y se queda con la mejor solución:`}</p>
                   <ul className="mt-1 list-disc pl-5 text-body">{description.portfolio.map((item) => <li key={item}>{item}</li>)}</ul>
                 </>
               ) : <p>{description.assignment}</p>}
             </Step>
-            <Step number={2} title={data.algorithm === 'GA' ? 'Algoritmo genético (rutas)' : 'Búsqueda de rutas'}>
+            <Step number={2} title={hybrid ? 'Algoritmo genético híbrido (paradas, rutas y asignación)'
+              : data.algorithm === 'GA' ? 'Algoritmo genético (rutas)' : 'Búsqueda de rutas'}>
               <p>{description.search}</p>
               <p className="mt-1 text-xs text-muted">{description.budget}</p>
             </Step>
@@ -121,7 +126,9 @@ export function ConfigPage() {
                 ? <><p>{description.improvement}</p><p className="mt-1 text-xs text-muted">
                   Tras cada ejecución cierra o sustituye paradas y vuelve a optimizar las rutas
                   {json.assignment_rounds ? ` (${String(json.assignment_rounds)} ${json.assignment_rounds === 1 ? 'ronda' : 'rondas'})` : ''}.</p></>
-                : <p className="text-muted">Ninguna: la asignación queda fija.</p>}
+                : <p className="text-muted">{json.feasibility === 'flow'
+                  ? 'No hace falta: la asignación se decide a la vez que las rutas.'
+                  : 'Ninguna: la asignación queda fija.'}</p>}
             </Step>
           </ol>
         </section>

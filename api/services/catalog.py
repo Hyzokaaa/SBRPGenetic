@@ -84,20 +84,26 @@ def describe(data: dict) -> dict:
     portfolio = data.get("stop_assign_portfolio")
     assignment = (f"Portafolio de {len(portfolio)} repartos" if portfolio
                   else spec_label(data.get("stop_assign_strategy")))
-    if algorithm in ("GA", "MEMETIC"):
-        search = (f"{'Memético' if algorithm == 'MEMETIC' else 'GA'} · cruce {spec_label(data.get('crossover_operator'))} · mutación "
+    hybrid = algorithm == "HYBRID_GA"  # ejecuta una sola vez y mezcla los repartos en su población
+    if hybrid and portfolio:
+        assignment = f"Población inicial con {len(portfolio)} repartos"
+    genetic = {"GA": "GA", "MEMETIC": "Memético", "HYBRID_GA": "GA híbrido"}
+    if algorithm in genetic:
+        search = (f"{genetic[algorithm]} · cruce {spec_label(data.get('crossover_operator'))} · mutación "
                   f"{spec_label(data.get('mutation_operator')).lower()} · {spec_label(data.get('selection_operator')).lower()}"
                   + (f" {data['tournament_size']}" if "TOURNAMENT" in str(data.get("selection_operator", "")) else ""))
         if algorithm == "MEMETIC":
             search += (f" · búsqueda local cada {data.get('local_search_interval', 5)} generaciones sobre "
                        f"{data.get('local_search_elite', 1)} de élite")
+        elif hybrid:
+            search += " · búsqueda local en cada hijo"
     else:
         search = {"RANDOM_SEARCH": "Búsqueda aleatoria", "HILL_CLIMBING": "Escalada"}.get(algorithm, algorithm)
     improvement = data.get("assignment_improvement_operator")
     return {"assignment": assignment, "search": search,
             "improvement": spec_label(improvement) if improvement else None,
             "budget": f"{data.get('initial_population_size')} individuos × {data.get('max_iter')} generaciones"
-                      + (" por reparto" if portfolio else ""),
+                      + (" por reparto" if portfolio and not hybrid else ""),
             "portfolio": [spec_label(item) for item in portfolio] if portfolio else []}
 
 

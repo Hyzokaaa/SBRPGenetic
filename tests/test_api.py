@@ -58,3 +58,10 @@ def test_overview_without_launches_explains_what_is_missing(tmp_path, monkeypatc
 def test_read_only_mode(client, monkeypatch):
     monkeypatch.setenv("SBRP_READ_ONLY", "1")
     assert client.get("/api/meta").json()["read_only"] is True
+
+
+def test_hybrid_config_is_described_as_a_single_run_that_mixes_the_assignments(client):
+    hybrid = client.get("/api/configs/config23").json()["description"]
+    assert hybrid["search"].startswith("GA híbrido") and hybrid["search"].endswith("búsqueda local en cada hijo")
+    assert len(hybrid["portfolio"]) == 4 and "por reparto" not in hybrid["budget"]
+    assert "por reparto" in client.get("/api/configs/config22").json()["description"]["budget"]
