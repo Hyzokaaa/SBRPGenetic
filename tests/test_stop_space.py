@@ -106,6 +106,20 @@ def test_flow_education_never_worsens(flow_problem):
     assert improved > 0
 
 
+def test_flow_education_without_a_move_limit_reaches_a_local_optimum(flow_problem):
+    problem, _ = flow_problem
+    limited = StopSpace.of(problem).solution([frozenset([stop.id]) for stop in problem.stops
+                                              if stop.num_assigned_students])
+    full = limited.copy()
+    assert operator("FLOW_EDUCATION_OPERATOR_SBRP").improve(limited, problem) == 5  # el límite por defecto
+    education = operator("FLOW_EDUCATION_OPERATOR_SBRP", max_moves=None)
+    assert education.improve(full, problem) > 5
+    assert education.improve(full, problem) == 0
+    assert problem.objective_function(full) < problem.objective_function(limited)
+    with pytest.raises(ValueError, match="max_moves"):
+        operator("FLOW_EDUCATION_OPERATOR_SBRP", max_moves=0)
+
+
 def test_initial_construction_gives_different_stop_sets(flow_problem):
     problem, _ = flow_problem
     from src.operators.distance.distance_euclidean import EuclideanDistance

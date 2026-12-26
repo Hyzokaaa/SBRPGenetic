@@ -11,8 +11,8 @@ class FlowEducationOperatorSBRP:
     """
     Educación en el espacio de paradas (factibilidad por flujo): aplica a la solución la búsqueda local por flujo
     (FlowSearch: cerrar, abrir, sustituir, mover e intercambiar paradas y unir buses, aplicando siempre el movimiento
-    que más acorta las rutas), como mucho max_moves movimientos (así el resultado solo depende de la semilla) y, por
-    seguridad, time_limit segundos. Comparte con los demás operadores el flujo y los
+    que más acorta las rutas), como mucho max_moves movimientos (así el resultado solo depende de la semilla; con None,
+    hasta que ninguno mejora) y, por seguridad, time_limit segundos. Comparte con los demás operadores el flujo y los
     recorridos ya calculados del problema (StopSpace). No cambia la asignación del problema y nunca empeora la solución.
     """
 
@@ -21,7 +21,7 @@ class FlowEducationOperatorSBRP:
             raise ValueError("neighbors debe ser >= 0")
         if time_limit <= 0:
             raise ValueError("time_limit debe ser > 0")
-        if max_moves < 1:
+        if max_moves is not None and max_moves < 1:
             raise ValueError("max_moves debe ser >= 1")
         self.neighbors = neighbors
         self.max_moves = max_moves
