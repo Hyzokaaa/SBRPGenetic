@@ -13,7 +13,8 @@ import pandas as pd
 
 from src.analysis import best_known
 
-# Diferencias relativas menores que esto se consideran empates (los valores publicados tienen 2 decimales)
+DECIMALS = 2  # de los valores publicados
+# Diferencias relativas menores que esto se consideran empates
 TIE = 5e-4
 REFERENCES = {"grasp_vnd": "Schittekat et al. (2013), GRASP+VND",
               "hill_climbing_2020": "Pérez Pérez (2020), escalada",
@@ -61,8 +62,8 @@ def wilcoxon(a: pd.Series, b: pd.Series) -> float:
     p-valor bilateral de la prueba de rangos con signo de Wilcoxon (aproximación normal), descartando las
     diferencias nulas. Con todas las diferencias nulas devuelve 1.
     """
-    differences = (pd.Series(a).reset_index(drop=True) - pd.Series(b).reset_index(drop=True)).dropna()
-    differences = differences[differences.abs() > 1e-12]
+    differences = (pd.Series(a).reset_index(drop=True) - pd.Series(b).reset_index(drop=True)).dropna().round(9)
+    differences = differences[differences != 0]
     n = len(differences)
     if n == 0:
         return 1.0
@@ -73,12 +74,15 @@ def wilcoxon(a: pd.Series, b: pd.Series) -> float:
 
 
 def outcome(values: pd.Series, reference: pd.Series) -> dict:
-    """Instancias en que values es mejor, igual o peor que reference, diferencia relativa media y Wilcoxon."""
+    """
+    Instancias en que values es mejor, igual o peor que reference, diferencia relativa media y Wilcoxon. La prueba compara
+    los valores con los decimales de los publicados: si no, el redondeo de la referencia contaría como una diferencia.
+    """
     data = pd.DataFrame({"v": values.values, "r": reference.values}).dropna()
     difference = data["v"] / data["r"] - 1
     return {"instancias": len(data), "mejor": int((difference < -TIE).sum()), "igual": int((difference.abs() <= TIE).sum()),
             "peor": int((difference > TIE).sum()), "diferencia_media": difference.mean() if len(data) else float("nan"),
-            "p_wilcoxon": wilcoxon(data["v"], data["r"]) if len(data) else float("nan")}
+            "p_wilcoxon": wilcoxon(data["v"].round(DECIMALS), data["r"].round(DECIMALS)) if len(data) else float("nan")}
 
 
 def quality(table: pd.DataFrame) -> pd.DataFrame:

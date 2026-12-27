@@ -180,9 +180,10 @@ def build(folders, output: Path):
     sections.append(("Comparación con los trabajos anteriores", [
         "Instancias en que cada configuración obtiene una solución más corta (mejor), igual (diferencia menor que "
         f"{report.TIE:.2%}) o más larga (peor) que cada trabajo anterior, diferencia relativa media (negativa = "
-        "mejor) y p-valor de la prueba de rangos con signo de Wilcoxon (bilateral): por debajo de 0.05 la diferencia "
-        "es estadísticamente significativa. Se compara el mejor resultado de las semillas de cada instancia; la "
-        "comparación con la media de las semillas está en antecedentes.csv."], [formatted(best_of_seeds, {
+        "mejor) y p-valor de la prueba de rangos con signo de Wilcoxon (bilateral, sobre los valores con 2 decimales, "
+        "como los publicados): por debajo de 0.05 la diferencia es estadísticamente significativa. Se compara el mejor "
+        "resultado de las semillas de cada instancia; la comparación con la media de las semillas está en "
+        "antecedentes.csv."], [formatted(best_of_seeds, {
             "diferencia_media": percent, "p_wilcoxon": p_value}, {
             "configuración": "Configuración", "referencia": "Referencia", "instancias": "Instancias",
             "mejor": "Mejor", "igual": "Igual", "peor": "Peor", "diferencia_media": "Diferencia media",

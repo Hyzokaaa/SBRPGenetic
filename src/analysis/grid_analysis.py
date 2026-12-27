@@ -58,8 +58,11 @@ def complete_blocks(runs: pd.DataFrame) -> pd.DataFrame:
 
 
 def friedman_ranks(runs: pd.DataFrame) -> pd.Series:
-    """Rango medio de cada combinación (1 = la mejor) sobre los bloques completos; empates con rango medio."""
-    ranks = runs.groupby(BLOCK)["gap"].rank(method="average")
+    """
+    Rango medio de cada combinación (1 = la mejor) sobre los bloques completos; empates con rango medio. El gap se redondea
+    para que dos soluciones iguales empaten aunque sus distancias se hayan sumado en distinto orden.
+    """
+    ranks = runs["gap"].round(9).groupby([runs[column] for column in BLOCK]).rank(method="average")
     return ranks.groupby(runs["config"]).mean()
 
 

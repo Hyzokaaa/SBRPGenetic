@@ -32,6 +32,13 @@ def test_ranking_orders_by_mean_rank_and_detects_differences():
     assert pd.isna(p["config1"]) and p["config3"] < p["config2"]
 
 
+def test_equal_solutions_tie_despite_floating_point_noise():
+    # La misma distancia sumada en distinto orden difiere en el último decimal; sin redondear, config2 sería siempre peor
+    runs = synthetic_runs()
+    runs.loc[runs["config"] == "config2", "gap"] = runs.loc[runs["config"] == "config1", "gap"].values + 1e-15
+    assert grid_analysis.friedman_ranks(runs).to_dict() == {"config1": 1.5, "config2": 1.5, "config3": 3.0}
+
+
 def test_incomplete_blocks_are_left_out_of_the_ranking():
     runs = synthetic_runs()
     runs = runs[~((runs["config"] == "config3") & (runs["instance"] == "inst0"))]

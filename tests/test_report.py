@@ -22,6 +22,13 @@ def test_outcome_counts_wins_ties_and_losses():
     assert result["diferencia_media"] == pytest.approx((-0.1 + 0 + 0.0002 + 0.1) / 4)
 
 
+def test_rounding_of_the_published_values_does_not_count_as_a_difference():
+    published = pd.Series([141.01, 184.38, 720.83, 100.0])
+    exact = pd.Series([141.0142, 184.3751, 720.8349, 90.0])  # las tres primeras son la misma solución sin redondear
+    assert report.outcome(exact[:3], published[:3])["p_wilcoxon"] == 1.0
+    assert report.outcome(exact, published)["p_wilcoxon"] == report.wilcoxon(pd.Series([90.0]), pd.Series([100.0]))
+
+
 def write_launch(folder, rows):
     folder.mkdir(parents=True)
     with open(folder / "summary.csv", "w", newline="", encoding="utf-8") as file:
