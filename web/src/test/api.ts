@@ -33,5 +33,6 @@ export const GEOMETRY = {
   name: 'inst1-1s5-25-c25-w5', number: 1, capacity: 25, w: 5, fleet: 4, walk_distance: 5, school: [0, 0],
   stops: [{ id: 1, x: 10, y: 0 }, { id: 2, x: 10, y: 10 }, { id: 3, x: 0, y: 10 }, { id: 4, x: -10, y: 0 }],
   students: [[9, 1], [11, 9]], best_known: 40, optimal: true, best_known_source: 'mip',
-  references: { lower_bound: 40, mip: 40, grasp_vnd: 40, exact_2014: 40, pals_2020: 40, hill_climbing_2020: 41, eda_2016: 39 },
+  references: { lower_bound: 40, mip: 40, grasp_vnd: 40, exact_2014: 40, pals_2020: 40, hill_climbing_2020: 41, hils_2025: 40,
+    hils_2025_bae: 40, grasp_ils_2026: 42, eda_2016: 39 },
 }

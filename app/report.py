@@ -145,10 +145,10 @@ def build(folders, output: Path):
         name = f"antecedentes_por_w_{index + 1}.png"
         grouped_bars(output / name, w_values,
                      {"Frente a Schittekat (2013)": list(data["vs_schittekat"]),
-                      "Frente a PALS (2020)": list(data["vs_pals"]),
-                      "Frente a la tesis (2020)": list(data["vs_tesis"])},
+                      "Frente a la tesis (2020)": list(data["vs_tesis"]),
+                      "Frente a HILS (2025)": list(data["vs_hils"])},
                      f"{label}: diferencia media frente a los antecedentes (negativo = mejor)", "Diferencia media")
-        figures.append((name, f"{label}: diferencia media con Schittekat, con PALS y con la tesis de Pérez Pérez por "
+        figures.append((name, f"{label}: diferencia media con Schittekat, con la tesis de Pérez Pérez y con HILS por "
                               "distancia a pie. Por debajo de cero, nuestras soluciones son más cortas."))
     sorted_gaps(output / "gaps_ordenados.png", table)
     figures.append(("gaps_ordenados.png", "Gap de cada instancia, de menor a mayor: muestra cuántas instancias están "
@@ -168,7 +168,8 @@ def build(folders, output: Path):
             ("Frente a Schittekat", percent(versus("grasp_vnd")), "diferencia media (negativo = mejor)"),
             ("Frente al exacto", percent(versus("exact_2014")), "Kinable (2014), hasta 1 h por instancia"),
             ("Frente a PALS", percent(versus("pals_2020")), "Calvete (2020); negativo = mejor"),
-            ("Frente a la tesis", percent(versus("hill_climbing_2020")), "diferencia media (negativo = mejor)")]))
+            ("Frente a la tesis", percent(versus("hill_climbing_2020")), "diferencia media (negativo = mejor)"),
+            ("Frente a HILS", percent(versus("hils_2025")), "da Costa e Silva (2025); negativo = mejor")]))
 
     sections = []
     sections.append(("Resumen", [
@@ -193,13 +194,14 @@ def build(folders, output: Path):
             "mejor": "Mejor", "igual": "Igual", "peor": "Peor", "diferencia_media": "Diferencia media",
             "p_wilcoxon": "p (Wilcoxon)"})], figures[1:-1]))
     sections.append(("Por tipo de instancia", [
-        "Gap medio sobre el mejor valor conocido y diferencia media con Schittekat, con PALS y con la tesis por "
+        "Gap medio sobre el mejor valor conocido y diferencia media con Schittekat, PALS, la tesis y HILS por "
         "grupo de instancias."], [formatted(frame, {
             "gap_medio_mejor": percent, "vs_schittekat": percent, "vs_pals": percent, "vs_tesis": percent,
+            "vs_hils": percent,
             "tiempo_medio": lambda v: f"{v:.1f} s"}, {
             "configuración": "Configuración", report.GROUPS[key]: report.GROUPS[key], "instancias": "Instancias",
             "gap_medio_mejor": "Gap medio (mejor)", "vs_schittekat": "Frente a Schittekat", "vs_pals": "Frente a PALS",
-            "vs_tesis": "Frente a la tesis",
+            "vs_tesis": "Frente a la tesis", "vs_hils": "Frente a HILS",
             "tiempo_medio": "Tiempo medio"}) for key, frame in groups.items()], [figures[-1]]))
     sections.append(("Nuevos mejores valores conocidos", [
         "Instancias en que se mejora el mejor valor conocido. Se comprueba que el valor no quede por debajo de la "
@@ -229,8 +231,16 @@ def build(folders, output: Path):
         "Schittekat, P., Kinable, J., Sörensen, K., Sevaux, M., Spieksma, F. y Springael, J. (2013). A metaheuristic "
         "for the school bus routing problem with bus stop selection. European Journal of Operational Research, "
         "229(2), 518–528.",
+        "Kinable, J., Spieksma, F. C. R. y Vanden Berghe, G. (2014). School bus routing—a column generation approach. "
+        "International Transactions in Operational Research, 21(3), 453–478.",
+        "Calvete, H. I., Galé, C., Iranzo, J. A. y Toth, P. (2020). A partial allocation local search matheuristic for "
+        "solving the school bus routing problem with bus stop selection. Mathematics, 8(8), 1214.",
         "Pérez Pérez, A. C. (2020). Una solución para el problema de planificación de rutas de autobuses escolares "
         "(tesis). CUJAE, La Habana.",
+        "da Costa e Silva, I., Teixeira, E., Kramer, R., Bulhões, T. y Subramanian, A. (2025). A matheuristic algorithm "
+        "for the school bus routing problem. Journal of the Operational Research Society, 76(10), 2098–2111.",
+        "Nascimento Neto, F. V. y Prata, B. de A. (2026). A hybrid neighborhood search meta-heuristic for the School Bus "
+        "Routing Problem with homogeneous fleet. Transportation Letters, 18(7), 1462–1479.",
         "Pérez-Rodríguez, R. y Hernández-Aguirre, A. (2016): resultados del EDA tomados de la tesis anterior. En 12 "
         "instancias quedan por debajo de óptimos probados, por lo que no se usan como mejor valor conocido."], [], []))
     return sections, cards
@@ -272,7 +282,7 @@ h2 { font-size: 16px; margin: 28px 0 8px; color: var(--accent); }
 h2 span { color: var(--muted); font-weight: 400; margin-right: 6px; }
 p { color: var(--muted); margin: 6px 0 10px; }
 .config { font-weight: 600; margin: 14px 0 6px; }
-.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
 .card { background: var(--card); border-radius: 8px; padding: 10px 12px; break-inside: avoid; }
 .card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
 .card .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0; }

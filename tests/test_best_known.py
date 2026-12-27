@@ -4,6 +4,10 @@ from conftest import INSTANCES
 from src.analysis import best_known
 
 
+PUBLISHED = ("mip", "grasp_vnd", "exact_2014", "pals_2020", "hill_climbing_2020", "hils_2025", "hils_2025_bae",
+             "grasp_ils_2026")
+
+
 def test_every_instance_has_a_reference():
     names = {path.stem for path in (INSTANCES / "real").glob("inst*.xpress")}
     assert set(best_known.load()) == names and len(names) == 120
@@ -11,9 +15,11 @@ def test_every_instance_has_a_reference():
 
 def test_references_are_consistent():
     for name, record in best_known.load().items():
-        values = [float(record[k]) for k in ("mip", "grasp_vnd", "exact_2014", "pals_2020",
-                                                 "hill_climbing_2020") if record[k]]
+        values = [float(record[k]) for k in PUBLISHED if record[k]]
         assert record["best_known"] <= min(values) + 1e-9, name
+        assert record["best_known"] == float(record[record["source"]]), name
+        if record["hils_2025"]:  # la mejor de todos sus experimentos incluye las 10 corridas
+            assert float(record["hils_2025_bae"]) <= float(record["hils_2025"]), name
         if record["lower_bound"]:
             assert record["best_known"] >= float(record["lower_bound"]) - 0.005, name
         if record["mip"]:

@@ -55,7 +55,7 @@ def quality(row) -> dict:
 
 
 # Trabajos anteriores con los que se compara cada configuración en la interfaz, por año
-PREVIOUS_WORKS = ("grasp_vnd", "exact_2014", "pals_2020", "hill_climbing_2020")
+PREVIOUS_WORKS = ("grasp_vnd", "exact_2014", "pals_2020", "hill_climbing_2020", "hils_2025", "grasp_ils_2026")
 
 
 def previous_works(references, label: str) -> list:

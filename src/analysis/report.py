@@ -2,8 +2,7 @@
 Cálculos del informe de resultados (app/report.py): calidad respecto al mejor valor conocido, comparación con los
 trabajos anteriores y entre configuraciones, por tipo de instancia.
 
-Las referencias son las de data/instances/best_known.csv: Schittekat et al. (2013) (GRASP+VND y óptimos del MIP),
-la tesis de Pérez Pérez (2020) y el EDA de Pérez-Rodríguez y Hernández-Aguirre (2016).
+Las referencias son las de data/instances/best_known.csv; sus fuentes están en src/analysis/best_known.py.
 """
 import math
 import re
@@ -20,6 +19,8 @@ REFERENCES = {"grasp_vnd": "Schittekat et al. (2013), GRASP+VND",
               "exact_2014": "Kinable et al. (2014), método exacto (1 h)",
               "pals_2020": "Calvete et al. (2020), PALS",
               "hill_climbing_2020": "Pérez Pérez (2020), escalada",
+              "hils_2025": "da Costa e Silva et al. (2025), HILS",
+              "grasp_ils_2026": "Nascimento Neto y Prata (2026), GRASP-ILS",
               "eda_2016": "Pérez-Rodríguez y Hernández-Aguirre (2016), EDA",
               "mip": "Óptimos del MIP de Schittekat et al. (2013)"}
 INSTANCE_PATTERN = re.compile(r"inst(\d+)-\d+s(\d+)-(\d+)-c(\d+)-w(\d+)")
@@ -122,7 +123,7 @@ def new_best_known(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def by_group(table: pd.DataFrame, key: str) -> pd.DataFrame:
-    """Gap y diferencia con Schittekat, con PALS y con la tesis por grupo de instancias (w, paradas, ...)."""
+    """Gap y diferencia con Schittekat, PALS, la tesis y HILS por grupo de instancias (w, paradas, ...)."""
     rows = []
     for (label, value), data in table.groupby(["etiqueta", key], sort=False):
         rows.append({"configuración": label, GROUPS[key]: value, "instancias": len(data),
@@ -130,6 +131,7 @@ def by_group(table: pd.DataFrame, key: str) -> pd.DataFrame:
                      "vs_schittekat": (data["mejor"] / data["grasp_vnd"] - 1).mean(),
                      "vs_pals": (data["mejor"] / data["pals_2020"] - 1).mean(),
                      "vs_tesis": (data["mejor"] / data["hill_climbing_2020"] - 1).mean(),
+                     "vs_hils": (data["mejor"] / data["hils_2025"] - 1).mean(),
                      "tiempo_medio": data["tiempo"].mean()})
     return pd.DataFrame(rows).sort_values(["configuración", GROUPS[key]]).reset_index(drop=True)
 

@@ -44,7 +44,14 @@ REFERENCE_INFO = [
     {"key": "pals_2020", "name": "PALS", "authors": "Calvete, Galé, Iranzo y Toth (2020)",
      "detail": "Matheurística con asignación parcial y búsqueda local; mejor de 5 corridas (instancias 1-112).", "used": True},
     {"key": "hill_climbing_2020", "name": "Escalada de mejor ascenso", "authors": "Pérez Pérez (2020), tesis",
-     "detail": "Trabajo previo de esta línea; único valor publicado en las instancias 113-120.", "used": True},
+     "detail": "Trabajo previo de esta línea; cubre las 120 instancias.", "used": True},
+    {"key": "hils_2025", "name": "HILS", "authors": "da Costa e Silva, Teixeira, Kramer, Bulhões y Subramanian (2025)",
+     "detail": "Matheurística: búsqueda local iterada y programación entera para combinar las rutas halladas; mejor de 10 "
+               "corridas (instancias 1-112).", "used": True},
+    {"key": "hils_2025_bae", "name": "HILS, todos sus experimentos", "authors": "da Costa e Silva et al. (2025)",
+     "detail": "La mejor solución que obtuvieron en todas sus pruebas; solo cuenta para el mejor conocido.", "used": True},
+    {"key": "grasp_ils_2026", "name": "GRASP-ILS", "authors": "Nascimento Neto y Prata (2026)",
+     "detail": "GRASP con búsqueda local iterada; 51 instancias, entre ellas las 113-120.", "used": True},
     {"key": "eda_2016", "name": "EDA", "authors": "Pérez-Rodríguez y Hernández-Aguirre (2016)",
      "detail": "No se usa como referencia: en 12 instancias queda por debajo de óptimos probados.", "used": False},
 ]

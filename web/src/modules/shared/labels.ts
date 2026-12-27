@@ -22,4 +22,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   mip: 'MIP de Schittekat et al. (2013)', grasp_vnd: 'GRASP+VND de Schittekat et al. (2013)',
   exact_2014: 'método exacto de Kinable et al. (2014)', pals_2020: 'PALS de Calvete et al. (2020)',
   hill_climbing_2020: 'escalada de Pérez Pérez (2020)',
+  hils_2025: 'HILS de da Costa e Silva et al. (2025)',
+  hils_2025_bae: 'HILS de da Costa e Silva et al. (2025), todos sus experimentos',
+  grasp_ils_2026: 'GRASP-ILS de Nascimento Neto y Prata (2026)',
 }

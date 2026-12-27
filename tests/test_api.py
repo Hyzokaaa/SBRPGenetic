@@ -49,7 +49,8 @@ def test_overview_summarizes_the_recommended_config(client):
     statuses = {item["name"].split("-")[0]: item["status"] for item in data["instances"]}
     assert statuses == {"inst1": "optimal", "inst54": "above", "inst113": "new_best"}
     assert [reference["name"].split(",")[0] for reference in data["references"]] == [
-        "Schittekat et al. (2013)", "Kinable et al. (2014)", "Calvete et al. (2020)", "Pérez Pérez (2020)"]
+        "Schittekat et al. (2013)", "Kinable et al. (2014)", "Calvete et al. (2020)", "Pérez Pérez (2020)",
+        "da Costa e Silva et al. (2025)", "Nascimento Neto y Prata (2026)"]
     assert [group["w"] for group in data["gap_by_w"]] == [5, 20]
 
 

@@ -50,11 +50,12 @@ def instance_geometry(name: str) -> dict:
             "best_known_source": reference.get("source"), "references": references(name)}
 
 
-REFERENCE_COLUMNS = ("lower_bound", "mip", "grasp_vnd", "exact_2014", "pals_2020", "hill_climbing_2020", "eda_2016")
+REFERENCE_COLUMNS = ("lower_bound", "mip", "grasp_vnd", "exact_2014", "pals_2020", "hill_climbing_2020", "hils_2025",
+                     "hils_2025_bae", "grasp_ils_2026", "eda_2016")
 
 
 def references(name: str) -> dict:
-    """Valores publicados de la instancia (cota inferior, MIP, GRASP+VND, tesis y EDA); None si no hay."""
+    """Valores publicados de la instancia, por trabajo; None si no hay."""
     reference = best_known.reference(name) or {}
     values = {}
     for column in REFERENCE_COLUMNS:

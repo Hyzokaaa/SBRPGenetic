@@ -23,6 +23,9 @@ const REFERENCE_ROWS: { key: keyof InstanceDetail['references']; label: string; 
   { key: 'exact_2014', label: 'Método exacto', note: 'Kinable et al. (2014), hasta 1 h' },
   { key: 'pals_2020', label: 'PALS', note: 'Calvete et al. (2020)' },
   { key: 'hill_climbing_2020', label: 'Escalada', note: 'Pérez Pérez (2020)' },
+  { key: 'hils_2025', label: 'HILS', note: 'da Costa e Silva et al. (2025), mejor de 10 corridas' },
+  { key: 'hils_2025_bae', label: 'HILS, todos sus experimentos', note: 'da Costa e Silva et al. (2025)' },
+  { key: 'grasp_ils_2026', label: 'GRASP-ILS', note: 'Nascimento Neto y Prata (2026)' },
   { key: 'eda_2016', label: 'EDA', note: 'Pérez-Rodríguez y Hernández-Aguirre (2016); no se usa como referencia' },
 ]
 
