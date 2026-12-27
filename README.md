@@ -229,10 +229,14 @@ asignaciones de `stop_assign_portfolio` se reparten entre las soluciones inicial
 ```
 `max_moves: null` lleva cada búsqueda hasta su óptimo local. `time_limit` (en segundos, por búsqueda) es solo una
 protección: si se alcanzara, el resultado dejaría de depender solo de la semilla. `config23` usa este algoritmo con los
-operadores del espacio de paradas y para tras 10 generaciones sin mejorar. Es experimental: aún no se ha evaluado en las
-120 instancias.
+operadores del espacio de paradas y para tras 10 generaciones sin mejorar.
+
+En las 120 instancias con 20 semillas, `config23` iguala o mejora el mejor valor conocido en todas (36 nuevos mejores
+valores), alcanza los 59 óptimos probados y su gap medio es −1.0 % (−0.9 % la media de las semillas). En las 48 de 40 y 80
+paradas supera, con el mismo tiempo de cómputo, a los mismos operadores sin cruce, sin población (búsqueda local iterada)
+y sin evolución (multiarranque): Wilcoxon con la corrección de Holm, p < 0.0001 en los tres casos. Para reproducirlo:
 ```bash
-python app/main.py --configs 22 23 --runs 5 --common-seeds
+python app/main.py --configs 23 --runs 20 --seed 20001 --common-seeds --no-images
 ```
 
 ### Informe de resultados
