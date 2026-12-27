@@ -98,10 +98,13 @@ una copia de las configuraciones usadas, `manifest.json` (argumentos, semillas y
 al terminar se muestra el gap medio de cada configuración. Los mejores conocidos están en
 `data/instances/best_known.csv`: óptimos del MIP, cotas inferiores y soluciones GRASP+VND de Schittekat et al. (2013, *A
 metaheuristic for the school bus routing problem with bus stop selection*, EJOR 229(2)); el método exacto de Kinable et
-al. (2014, *School bus routing—a column generation approach*, ITOR 21(3)) y la matheurística PALS de Calvete et al.
-(2020, *A Partial Allocation Local Search Matheuristic for Solving the School Bus Routing Problem with Bus Stop
-Selection*, Mathematics 8(8), 1214), ambos según la tabla de este último, y la escalada de la tesis de Pérez Pérez
-(2020). La columna `optimal` indica los 68 valores probados óptimos.
+al. (2014, *School bus routing—a column generation approach*, ITOR 21(3)) y sus cotas inferiores; la matheurística PALS
+de Calvete et al. (2020, *A Partial Allocation Local Search Matheuristic for Solving the School Bus Routing Problem with
+Bus Stop Selection*, Mathematics 8(8), 1214); la escalada de la tesis de Pérez Pérez (2020); la matheurística HILS de da
+Costa e Silva et al. (2025, *A matheuristic algorithm for the school bus routing problem*, JORS 76(10)), tanto la mejor de
+10 corridas como la mejor de todos sus experimentos, y el GRASP-ILS de Nascimento Neto y Prata (2026, *A hybrid
+neighborhood search meta-heuristic for the School Bus Routing Problem with homogeneous fleet*, Transportation Letters
+18(7)), en 51 instancias. La columna `optimal` indica los 68 valores probados óptimos.
 
 Cada corrida usa una semilla registrada, por lo que puede reproducirse exactamente:
 ```bash
@@ -165,19 +168,20 @@ que la prueba de Wilcoxon pareada sí la separa (mejora 69 instancias, iguala 51
 
 | Configuración | Gap medio sobre el mejor conocido (mejor de 10 semillas) | Media de las semillas | Rango de Friedman |
 |---|---|---|---|
-| `config1`–`config11`: variantes de operadores, cada estudiante a su parada más cercana | +44 % a +92 % | +44 % a +97 % | 11.9–17.3 |
-| `config12`: cruce BCRC, asignación por cercanía a la escuela | +8.2 % | +8.7 % | 8.2 |
-| `config14`: mejores operadores de la rejilla, asignación por cercanía a la escuela | +8.0 % | +8.3 % | 7.9 |
-| `config15`: `config14` con la asignación de mínimas paradas | +5.0 % | +5.2 % | 7.0 |
-| `config17`: `config14` con un portafolio de 4 asignaciones y el mismo presupuesto | +4.0 % | +4.1 % | 5.7 |
-| `config18`: `config17` cerrando paradas tras el algoritmo | +2.5 % | +2.7 % | 4.2 |
-| `config19`: `config18` cerrando y sustituyendo paradas tras el algoritmo | +2.2 % | +2.4 % | 3.8 |
-| `config22`: `config19` con el reajuste por flujo | −0.2 % | −0.1 % | 2.4 |
+| `config1`–`config11`: variantes de operadores, cada estudiante a su parada más cercana | +44 % a +92 % | +44 % a +98 % | 11.9–17.3 |
+| `config12`: cruce BCRC, asignación por cercanía a la escuela | +8.3 % | +8.8 % | 8.2 |
+| `config14`: mejores operadores de la rejilla, asignación por cercanía a la escuela | +8.2 % | +8.4 % | 7.9 |
+| `config15`: `config14` con la asignación de mínimas paradas | +5.2 % | +5.3 % | 7.0 |
+| `config17`: `config14` con un portafolio de 4 asignaciones y el mismo presupuesto | +4.1 % | +4.2 % | 5.7 |
+| `config18`: `config17` cerrando paradas tras el algoritmo | +2.6 % | +2.9 % | 4.2 |
+| `config19`: `config18` cerrando y sustituyendo paradas tras el algoritmo | +2.4 % | +2.6 % | 3.8 |
+| `config22`: `config19` con el reajuste por flujo | −0.1 % | 0.0 % | 2.4 |
 
-`config22` iguala o mejora el mejor conocido en 87 de las 120 instancias (11 nuevos mejores valores) y alcanza 60 de los
-68 óptimos probados. Supera al GRASP+VND de Schittekat et al. (2013) (−0.3 % de media, Wilcoxon p = 0.009), no se
-diferencia significativamente del método exacto de Kinable et al. (2014) (p = 0.93) ni de PALS de Calvete et al. (2020)
-(p = 0.47) y mejora a la tesis predecesora en 98 instancias sin empeorar ninguna, con 8.7 s de media por corrida. La
+`config22` iguala o mejora el mejor conocido en 82 de las 120 instancias (8 nuevos mejores valores, los de las
+instancias 113-120) y alcanza 60 de los 68 óptimos probados. Supera al GRASP+VND de Schittekat et al. (2013) (−0.3 % de
+media, Wilcoxon p = 0.009), no se diferencia significativamente del método exacto de Kinable et al. (2014) (p = 0.93) ni
+de PALS de Calvete et al. (2020) (p = 0.47), queda por detrás de HILS de da Costa e Silva et al. (2025) (+0.3 %, p <
+0.0001) y mejora a la tesis predecesora en 98 instancias sin empeorar ninguna, con 8.7 s de media por corrida. La
 configuración recomendada es `config23`, evaluada aparte (ver «Algoritmo genético híbrido»). Para reproducir la tabla:
 
 ```commandline
@@ -236,26 +240,32 @@ asignaciones de `stop_assign_portfolio` se reparten entre las soluciones inicial
 protección: si se alcanzara, el resultado dejaría de depender solo de la semilla. `config23`, la configuración
 recomendada, usa este algoritmo con los operadores del espacio de paradas y para tras 10 generaciones sin mejorar.
 
-En las 120 instancias con 20 semillas, `config23` iguala o mejora el mejor valor conocido en todas (25 nuevos mejores
-valores, 8 de ellos en las instancias 113-120, que solo tienen como referencia la tesis de Pérez Pérez), alcanza los 68
-óptimos probados y su gap medio es −0.6 % (−0.5 % la media de las semillas). Frente a PALS mejora 28 de las 112
-instancias e iguala las otras 84; con el valor esperado de la mejor de 5 corridas, las que hicieron sus autores, mejora
-28, iguala 81 y empeora 3. En las 48 de 40 y 80 paradas supera, con el mismo tiempo de cómputo, a los mismos operadores
-sin cruce, sin población (búsqueda local iterada) y sin evolución (multiarranque): Wilcoxon con la corrección de Holm,
-p < 0.0001 en los tres casos. Frente a `config22`, con el mismo tiempo de cómputo, mejora 47 de las 120 instancias,
-iguala 69 y empeora 4 (−0.38 % de media, p < 0.0001); en la misma máquina tarda 24.1 s de media por corrida y
-`config22`, 12.7 s. Para reproducirlo:
+En las 120 instancias con 20 semillas, `config23` iguala o mejora el mejor valor conocido en todas (cuentan como iguales
+las diferencias menores que un 0.05 %; solo queda por encima en la 107, un 0.02 %, y en la 108, un 0.01 %) y alcanza los
+68 óptimos probados. Obtiene 14 nuevos mejores valores: 6 en las instancias 1-112 (77, 97, 99, 100, 102 y 110, entre un
+0.1 % y un 0.4 % más cortas) y los 8 de las instancias 113-120 (entre un 3.6 % y un 11.5 %), que solo tienen como
+referencia la tesis de Pérez Pérez y el GRASP-ILS de Nascimento Neto y Prata. Su gap medio es −0.01 % en las 1-112
+(+0.08 % la media de las semillas) y −7.5 % en las 113-120 (−7.4 %).
+
+Frente a HILS, de da Costa e Silva et al. (2025), mejora 14 de las 112 instancias e iguala las otras 98 (−0.08 % de
+media, Wilcoxon p < 0.001); con el valor esperado de la mejor de 10 corridas, las que hicieron sus autores, mejora 14,
+iguala 96 y empeora 2. Frente a PALS mejora 28 e iguala 84; con el de la mejor de 5, mejora 28, iguala 81 y empeora 3.
+
+En las 48 instancias de 40 y 80 paradas supera, con el mismo tiempo de cómputo, a los mismos operadores sin cruce, sin
+población (búsqueda local iterada) y sin evolución (multiarranque): Wilcoxon con la corrección de Holm, p < 0.0001 en los
+tres casos. Frente a `config22`, con el mismo tiempo de cómputo, mejora 47 de las 120 instancias, iguala 69 y empeora 4
+(−0.38 % de media, p < 0.0001); en la misma máquina tarda 24.1 s de media por corrida y `config22`, 12.7 s. Para
+reproducirlo:
 ```bash
 python app/main.py --configs 23 --runs 20 --seed 20001 --common-seeds --no-images
 ```
 
 ### Informe de resultados
 `app/report.py` genera el informe de uno o varios lanzamientos: calidad respecto al mejor valor conocido, comparación
-con Schittekat et al. (2013), Kinable et al. (2014), Calvete et al. (2020), la tesis de Pérez Pérez (2020), el EDA de
-2016 y los óptimos del MIP (con la prueba de Wilcoxon), resultados por tipo de instancia, nuevos mejores valores
-conocidos, peores instancias y, si se pasan varios lanzamientos, la comparación entre configuraciones. Escribe
-`report.md`, `report.html`, `report.pdf` (con Edge, Chrome o Chromium; su ruta se puede indicar en `SBRP_BROWSER`), las
-tablas en CSV y las gráficas en PNG:
+con los trabajos anteriores que hay en `data/instances/best_known.csv` (con la prueba de Wilcoxon), resultados por tipo
+de instancia, nuevos mejores valores conocidos, peores instancias y, si se pasan varios lanzamientos, la comparación
+entre configuraciones. Escribe `report.md`, `report.html`, `report.pdf` (con Edge, Chrome o Chromium; su ruta se puede
+indicar en `SBRP_BROWSER`), las tablas en CSV y las gráficas en PNG:
 ```bash
 python app/report.py results/<fecha_hora>                         # informe en results/<fecha_hora>/report
 python app/report.py results/<lanzamiento_A> results/<lanzamiento_B>   # compara configuraciones
