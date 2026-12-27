@@ -1,5 +1,6 @@
 export interface Meta {
   recommended_config: string
+  grid_base_config: string
   canonical_launch: string | null
   operator_labels: Record<string, string>
   read_only: boolean
@@ -318,7 +319,8 @@ export interface Job {
   id: string
   type: 'solve' | 'report' | 'batch' | 'grid'
   params: {
-    instance: string; config: string; seed: number; overrides: Record<string, number>; launch?: string
+    instance: string; config: string; seed: number; overrides: Record<string, number>
+    operators?: Record<string, string>; launch?: string
     configs?: string[]; instances?: string[] | null; instance_count?: number; seeds?: number; workers?: number
     base?: string; factors?: Record<string, string[]>; population?: number; max_iter?: number
   }

@@ -53,7 +53,9 @@ def solve(params: dict, queue):
             config_data[key] = name
             if key == "stop_assign_strategy":
                 config_data.pop("stop_assign_portfolio", None)
-        portfolio = config_data.get("stop_assign_portfolio") or []
+        # Una fase por asignación, salvo en el genético híbrido, que las mezcla todas en una sola ejecución
+        hybrid = config_data.get("algorithm") == "HYBRID_GA"
+        portfolio = [] if hybrid else config_data.get("stop_assign_portfolio") or []
         labels = [operator_label(item) for item in portfolio]
 
         args = argparse.Namespace(output=params["results_dir"], no_images=True, source="web", job=params["job_id"],

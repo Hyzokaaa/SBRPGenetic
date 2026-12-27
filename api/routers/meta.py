@@ -23,6 +23,7 @@ def meta():
     canonical = launches.canonical_launch(settings.RECOMMENDED_CONFIG)
     return {
         "recommended_config": settings.RECOMMENDED_CONFIG,
+        "grid_base_config": settings.GRID_BASE_CONFIG,
         "canonical_launch": canonical.name if canonical else None,
         "operator_labels": OPERATOR_LABELS,
         "read_only": settings.read_only(),

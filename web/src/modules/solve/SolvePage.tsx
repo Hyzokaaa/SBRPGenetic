@@ -109,6 +109,9 @@ export function SolvePage() {
   const gap = best && bestKnown ? best.fitness / bestKnown - 1 : null
   const currentPhase = last?.phase ?? 0
   const phaseLabel = live.labels[currentPhase]
+  // El genético híbrido usa todo el portafolio en una sola ejecución: no lo recorre reparto a reparto
+  const hybrid = selectedConfig?.algorithm === 'HYBRID_GA'
+  const mixed = hybrid && !live.job?.params.operators?.stop_assign_strategy
   const rows = useMemo(() => (geometry.data && best ? routeRows(geometry.data, best.routes, best.loads) : []),
     [geometry.data, best])
 
@@ -176,7 +179,7 @@ export function SolvePage() {
                 value={population} disabled={running} onChange={(event) => setPopulation(event.target.value ? Number(event.target.value) : '')} />
             </label>
             <label className="flex w-40 flex-col gap-1 text-xs font-medium text-muted">
-              Generaciones{selectedConfig?.description.portfolio.length ? ' por reparto' : ''}
+              Generaciones{selectedConfig?.description.portfolio.length && !hybrid ? ' por reparto' : ''}
               <input type="number" min={1} placeholder={String(selectedConfig?.max_iter ?? '')} className={fieldClass}
                 value={generations} disabled={running} onChange={(event) => setGenerations(event.target.value ? Number(event.target.value) : '')} />
             </label>
@@ -240,8 +243,10 @@ export function SolvePage() {
             <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
               <span className="font-medium text-heading">
                 {live.job.status === 'running' && (last
-                  ? <>Reparto {currentPhase + 1} de {phasesTotal}{phaseLabel ? ` (${operatorLabel(phaseLabel, labels).toLowerCase()})` : ''} · generación {last.generation} de {maxIter}</>
-                  : 'Preparando la ejecución…')}
+                  ? phasesTotal > 1
+                    ? <>Reparto {currentPhase + 1} de {phasesTotal}{phaseLabel ? ` (${operatorLabel(phaseLabel, labels).toLowerCase()})` : ''} · generación {last.generation} de {maxIter}</>
+                    : <>Generación {last.generation} de {maxIter} como máximo</>
+                  : hybrid ? 'Creando la población inicial y mejorando cada solución…' : 'Preparando la ejecución…')}
                 {live.job.status === 'done' && 'Terminado'}
                 {live.job.status === 'cancelled' && 'Detenido'}
                 {live.job.status === 'failed' && 'Falló'}
@@ -273,7 +278,7 @@ export function SolvePage() {
               detail="aristas distintas entre soluciones"
               info="Distancia media entre las rutas de pares de soluciones de la población: 0 % si todas son iguales, 100 % si no comparten ningún tramo. Si cae muy pronto, la población ha convergido." />
             <KpiCard label="Reparto" value={<span className="block text-base leading-snug">{phaseLabel ? operatorLabel(phaseLabel, labels) : selectedConfig?.description.assignment ?? '—'}</span>}
-              detail={phasesTotal > 1 ? `${currentPhase + 1} de ${phasesTotal} del portafolio` : 'reparto único'} />
+              detail={phasesTotal > 1 ? `${currentPhase + 1} de ${phasesTotal} del portafolio` : mixed ? 'mezclados en una sola ejecución' : 'reparto único'} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-5">
@@ -283,7 +288,7 @@ export function SolvePage() {
                   : <Skeleton className="h-96" />
               ) : <Skeleton className="h-96" />}
             </ChartFrame>
-            <ChartFrame className="lg:col-span-2" title="Convergencia" description="Mejor distancia por generación; cada banda es un reparto del portafolio."
+            <ChartFrame className="lg:col-span-2" title="Convergencia" description={`Mejor distancia por generación${phasesTotal > 1 ? '; cada banda es un reparto del portafolio' : ''}.`}
               table={<DataTable rows={live.progress} columns={progressColumns} rowKey={(row) => String(row.step)} />}>
               {live.progress.length ? <ConvergenceChart progress={live.progress} bestKnown={bestKnown} phaseLabels={live.labels.map((label) => operatorLabel(label, labels))} />
                 : <Skeleton className="h-72" />}

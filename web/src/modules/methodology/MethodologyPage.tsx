@@ -29,8 +29,8 @@ function FlowStep({ number, title, children, tone = 'neutral' }: { number: strin
 }
 
 const GLOSSARY: [string, string][] = [
-  ['Reparto (asignación)', 'A qué parada va cada estudiante. Se fija antes de construir las rutas; cada heurística de reparto da uno distinto.'],
-  ['Portafolio de repartos', 'Varias heurísticas de reparto probadas en la misma ejecución; se conserva la mejor solución de todas.'],
+  ['Reparto (asignación)', 'A qué parada va cada estudiante. Cada heurística de reparto da uno distinto; el algoritmo recomendado los usa como punto de partida y los reajusta a la vez que las rutas.'],
+  ['Portafolio de repartos', 'Varias heurísticas de reparto usadas en la misma ejecución: mezcladas en la población inicial (algoritmo híbrido) o una tras otra, conservando la mejor solución de todas.'],
   ['Corrida', 'Una ejecución del algoritmo en una instancia con una semilla.'],
   ['Semilla', 'Número que fija el azar de una corrida: con la misma semilla, el mismo código y la misma configuración se obtiene exactamente el mismo resultado.'],
   ['Lanzamiento', 'Un conjunto de corridas guardado en results/<fecha_hora>, con su manifiesto (código, configuraciones, instancias y semillas) y su summary.csv.'],
@@ -75,30 +75,31 @@ export function MethodologyPage() {
 
         <Section id="algoritmo" title={`El algoritmo (configuración recomendada: ${recommended})`}>
           <p>
-            Resuelve el problema en dos partes. Primero <strong>reparte</strong> a los estudiantes entre paradas; con ese reparto
-            fijo, un <strong>algoritmo genético</strong> busca las rutas. Después intenta <strong>mejorar el reparto</strong> y
-            vuelve a optimizar las rutas. Lo repite con varios repartos y se queda con la mejor solución.
+            Es un <strong>algoritmo genético híbrido</strong> que decide a la vez qué paradas se visitan, qué rutas se hacen y a qué
+            parada va cada estudiante. Mantiene una población pequeña de soluciones ya optimizadas: cada hijo pasa por
+            una <strong>búsqueda local</strong> completa antes de entrar en ella, así que el cruce combina siempre buenas soluciones.
           </p>
           <ol className="grid gap-3 lg:grid-cols-4">
-            <FlowStep number="Paso 1" title="Reparto">
-              Un portafolio de 4 heurísticas: parada más cercana a la escuela y «mínimas paradas» con tres pesos (llenar pocas paradas,
-              más o menos cerca de la escuela).
+            <FlowStep number="Paso 1" title="Población inicial">
+              12 soluciones con rutas por vecino más cercano a partir de 4 repartos: parada más cercana a la escuela y «mínimas paradas»
+              con tres pesos (llenar pocas paradas, más o menos cerca de la escuela). Cada una se mejora hasta su óptimo local.
             </FlowStep>
-            <FlowStep number="Paso 2" title="Algoritmo genético" tone="primary">
-              200 soluciones iniciales construidas por vecino más cercano; en cada una de las 25 generaciones: selección por torneo, cruce BCRC,
-              reparación (capacidad, flota y paradas), mutación «reubicar parada» y el mejor pasa siempre (élite).
+            <FlowStep number="Paso 2" title="Cruce" tone="primary">
+              Dos padres elegidos por torneo dan un hijo que hereda autobuses completos de uno y de otro, con las paradas que visitan. Si
+              algún estudiante se queda sin sitio, se repara.
             </FlowStep>
-            <FlowStep number="Paso 3" title="Mejora del reparto">
-              Cierra paradas (sus estudiantes caminan a otras abiertas) o las sustituye por otras cercanas si acorta las rutas, y vuelve a
-              ejecutar el algoritmo genético con el reparto nuevo.
+            <FlowStep number="Paso 3" title="Búsqueda local">
+              Cierra, abre, sustituye, mueve o intercambia paradas y fusiona rutas mientras la distancia baje. Un flujo máximo reparte
+              a los estudiantes tras cada cambio, sin pasar de w ni de la capacidad.
             </FlowStep>
-            <FlowStep number="Paso 4" title="Mejor de todo">
-              Se repiten los pasos 2 y 3 con cada reparto del portafolio y se conserva la mejor solución factible.
+            <FlowStep number="Paso 4" title="Relevo">
+              Si el hijo no repite a otra solución, entra en la población y sale la peor. Una generación son 12 hijos; termina tras 10
+              generaciones sin mejorar o al llegar a 50.
             </FlowStep>
           </ol>
           <p className="text-xs text-muted">
-            El reparto queda fijo durante cada ejecución del algoritmo genético; optimizar a la vez reparto y rutas es un paso futuro.
-            Los operadores se pueden ver en acción en <Link to="/operadores" className="text-primary hover:underline">Operadores</Link> y
+            Las demás configuraciones fijan el reparto antes de buscar las rutas y, como mucho, lo mejoran después. Sus operadores se
+            pueden ver en acción en <Link to="/operadores" className="text-primary hover:underline">Operadores</Link>;{' '}
             cada configuración se describe en <Link to={`/configuraciones/${recommended}`} className="text-primary hover:underline">Configuraciones</Link>.
           </p>
         </Section>
@@ -139,7 +140,7 @@ export function MethodologyPage() {
         <Section id="medida" title="Cómo se mide la calidad">
           <ul className="list-disc space-y-1.5 pl-5">
             <li><strong>Gap</strong> = nuestra distancia ÷ mejor conocido − 1. Se usa el gap para que instancias de tamaños distintos pesen igual.</li>
-            <li>Cada instancia se resuelve con <strong>10 semillas</strong>; se informa el mejor resultado (como en los trabajos anteriores) y también la media.</li>
+            <li>Cada instancia se resuelve con <strong>varias semillas</strong> (10 o 20 en las evaluaciones de las 120 instancias); se informa el mejor resultado (como en los trabajos anteriores) y también la media.</li>
             <li>Dos valores se consideran <strong>iguales</strong> si difieren menos de un 0.05 % (los valores publicados tienen 2 decimales). Un resultado menor es un <strong>nuevo mejor conocido</strong>, y se comprueba que no baje de la cota inferior publicada.</li>
             <li>Frente a un trabajo anterior o entre dos configuraciones, la <strong>prueba de rangos con signo de Wilcoxon</strong> dice si la diferencia es significativa; con varias comparaciones, el p-valor se ajusta por <strong>Holm</strong>.</li>
             <li>En las rejillas de operadores, la <strong>prueba de Friedman</strong> compara todas las combinaciones dentro de cada bloque (misma instancia y semilla) y la prueba post hoc con Holm señala cuáles no difieren de la mejor (Demšar, 2006; Derrac et al., 2011).</li>

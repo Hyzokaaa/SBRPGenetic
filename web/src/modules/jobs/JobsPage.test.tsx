@@ -26,4 +26,15 @@ describe('JobsPage', () => {
     expect(screen.getByText('Resolver inst102')).toBeInTheDocument()
     expect(screen.getByText('380.69 (+2.32 %)')).toBeInTheDocument()
   })
+
+  it('solo cuenta los repartos cuando se ejecutan uno tras otro', async () => {
+    const solve = (id: string, config: string, progress: object) => ({ ...base, id, type: 'solve', status: 'running', finished_at: null,
+      launch_id: null, result: null, params: { instance: 'inst54-7s20-100-c50-w20', config, seed: 1 }, progress })
+    mockApi({ 'GET /api/meta': META, 'GET /api/jobs': [
+      solve('p', 'config22', { phase: 1, phases_total: 4, generation: 3, max_iter: 25 }),
+      solve('h', 'config23', { phase: 0, phases_total: 1, generation: 7, max_iter: 50 })] })
+    renderPage(<JobsPage />, '/trabajos')
+    expect(await screen.findByText('reparto 2/4 · gen. 3/25')).toBeInTheDocument()
+    expect(screen.getByText('gen. 7/50')).toBeInTheDocument()
+  })
 })

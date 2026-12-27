@@ -45,7 +45,9 @@ export function ConvergenceChart({ progress, bestKnown, phaseLabels }: Props) {
           contentStyle={{ background: 'var(--th-surface)', border: '1px solid var(--th-border)', borderRadius: 8, fontSize: 12 }}
           labelFormatter={(step) => {
             const point = progress.find((item) => item.step === step)
-            return point ? `${phaseLabels[point.phase] ?? `Reparto ${point.phase + 1}`} · generación ${point.generation}` : ''
+            if (!point) return ''
+            const label = phaseLabels[point.phase]
+            return label ? `${label} · generación ${point.generation}` : `Generación ${point.generation}`
           }}
           formatter={(value, name) => [fixed(Number(value)), String(name)]}
         />

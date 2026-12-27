@@ -1,9 +1,13 @@
 import csv
+import queue
 
 import pytest
 from fastapi.testclient import TestClient
 
+from api import settings
 from api.main import create_app
+from api.services import catalog
+from api.services.solve_worker import solve
 
 
 def write_launch(folder, config, rows):
@@ -21,10 +25,10 @@ def write_launch(folder, config, rows):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     # inst1 tiene óptimo probado 141.01; inst54, mejor conocido 185.06 (sin óptimo); inst113, 4511.55 (tesis)
-    write_launch(tmp_path / "20260101_000000", "config22",
+    write_launch(tmp_path / "20260101_000000", "config23",
                  [("inst1-1s5-25-c25-w5", 141.01), ("inst54-7s20-100-c50-w20", 194.31),
                   ("inst113-4s80-1600-c25-w5", 4400.0)])
-    write_launch(tmp_path / "20250101_000000", "config22", [("inst1-1s5-25-c25-w5", 150.0)])
+    write_launch(tmp_path / "20250101_000000", "config23", [("inst1-1s5-25-c25-w5", 150.0)])
     write_launch(tmp_path / "20260201_000000", "config8", [("inst1-1s5-25-c25-w5", 160.0)])
     monkeypatch.setenv("SBRP_RESULTS_DIR", str(tmp_path))
     return TestClient(create_app())
@@ -32,7 +36,7 @@ def client(tmp_path, monkeypatch):
 
 def test_meta_points_to_the_latest_launch_of_the_recommended_config(client):
     meta = client.get("/api/meta").json()
-    assert meta["recommended_config"] == "config22" and meta["canonical_launch"] == "20260101_000000"
+    assert meta["recommended_config"] == "config23" and meta["canonical_launch"] == "20260101_000000"
     assert meta["operator_labels"]["BCRC_CROSSOVER_OPERATOR_SBRP"] == "BCRC" and meta["read_only"] is False
 
 
@@ -52,7 +56,7 @@ def test_overview_summarizes_the_recommended_config(client):
 def test_overview_without_launches_explains_what_is_missing(tmp_path, monkeypatch):
     monkeypatch.setenv("SBRP_RESULTS_DIR", str(tmp_path / "vacío"))
     response = TestClient(create_app()).get("/api/overview")
-    assert response.status_code == 404 and "config22" in response.json()["detail"]
+    assert response.status_code == 404 and "config23" in response.json()["detail"]
 
 
 def test_read_only_mode(client, monkeypatch):
@@ -65,3 +69,29 @@ def test_hybrid_config_is_described_as_a_single_run_that_mixes_the_assignments(c
     assert hybrid["search"].startswith("GA híbrido") and hybrid["search"].endswith("búsqueda local en cada hijo")
     assert len(hybrid["portfolio"]) == 4 and "por reparto" not in hybrid["budget"]
     assert "por reparto" in client.get("/api/configs/config22").json()["description"]["budget"]
+
+
+def test_grids_start_from_a_config_with_a_fixed_assignment(client):
+    # Los operadores de la rejilla trabajan con la asignación fija; la recomendada la decide a la vez que las rutas
+    base = client.get("/api/meta").json()["grid_base_config"]
+    assert catalog.read_config(base).get("feasibility", "assignment") == "assignment"
+    assert catalog.read_config(settings.RECOMMENDED_CONFIG)["feasibility"] == "flow"
+
+
+@pytest.mark.parametrize("config, operators, phases", [
+    ("config23", {}, 1),                                                        # mezcla los 4 repartos en una ejecución
+    ("config22", {}, 4),                                                        # una ejecución por reparto
+    ("config22", {"stop_assign_strategy": "H_STUDENT_TO_CLOSEST_STOP_STRATEGY"}, 1),
+])
+def test_solver_announces_the_phases_it_runs(tmp_path, config, operators, phases):
+    instance = "inst1-1s5-25-c25-w5"
+    events = queue.Queue()
+    solve({"job_id": "prueba", "instance": instance, "instance_path": str(catalog.instance_path(instance)),
+           "config": config, "seed": 1, "overrides": {"initial_population_size": 20, "max_iter": 1},
+           "operators": operators, "results_dir": str(tmp_path)}, events)
+    received = [events.get() for _ in range(events.qsize())]
+    start = next(event["data"] for event in received if event["type"] == "start")
+    labels = [event["data"]["label"] for event in received if event["type"] == "phase"]
+    assert received[-1]["type"] == "done" and received[-1]["data"]["feasible"]
+    assert start["phases_total"] == phases and len({*labels}) == phases
+    assert start["labels"] == (labels if phases > 1 else [])

@@ -96,7 +96,9 @@ export function ComparePage() {
   const jobId = params.get('trabajo')
   const job = jobs.find((item) => item.id === jobId) ?? null
   const mode = params.get('modo') === 'rejilla' ? 'rejilla' : 'configuraciones'
-  const [grid, setGrid] = useState<GridSettings>({ base: meta?.recommended_config ?? 'config19', factors: {}, population: 100, maxIter: 50 })
+  const [gridChoice, setGrid] = useState<Omit<GridSettings, 'base'> & { base?: string }>({ factors: {}, population: 100, maxIter: 50 })
+  // Mientras no se elija otra, la base es la que indica la API (sus datos pueden llegar con la página ya abierta)
+  const grid: GridSettings = { ...gridChoice, base: gridChoice.base ?? meta?.grid_base_config ?? 'config22' }
   const gridCombinations = combinations(grid.factors)
 
   const update = (key: string, values: (string | number)[]) => {

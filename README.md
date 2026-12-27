@@ -169,11 +169,12 @@ que la prueba de Wilcoxon pareada sí la separa (mejora 69 instancias, iguala 51
 | `config17`: `config14` con un portafolio de 4 asignaciones y el mismo presupuesto | +3.6 % | +3.7 % | 5.7 |
 | `config18`: `config17` cerrando paradas tras el algoritmo | +2.1 % | +2.3 % | 4.3 |
 | `config19`: `config18` cerrando y sustituyendo paradas tras el algoritmo | +1.8 % | +2.0 % | 3.8 |
-| `config22`: `config19` con el reajuste por flujo (configuración recomendada) | −0.6 % | −0.5 % | 2.4 |
+| `config22`: `config19` con el reajuste por flujo | −0.6 % | −0.5 % | 2.4 |
 
 `config22` iguala o mejora el mejor conocido en 99 de las 120 instancias (28 nuevos mejores valores), alcanza 53 de los
 59 óptimos probados, empata estadísticamente con el GRASP+VND de Schittekat et al. (2013) (Wilcoxon p = 0.59) y mejora
-a la tesis predecesora en 98 instancias sin empeorar ninguna, con 8.7 s de media por corrida. Para reproducirlo:
+a la tesis predecesora en 98 instancias sin empeorar ninguna, con 8.7 s de media por corrida. La configuración
+recomendada es `config23`, evaluada aparte (ver «Algoritmo genético híbrido»). Para reproducir la tabla:
 
 ```commandline
 python app/main.py --configs 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 22 --runs 10 --common-seeds --no-images
@@ -228,13 +229,15 @@ asignaciones de `stop_assign_portfolio` se reparten entre las soluciones inicial
 "route_improvement_operator": {"name": "FLOW_EDUCATION_OPERATOR_SBRP", "params": {"max_moves": null, "time_limit": 600}}
 ```
 `max_moves: null` lleva cada búsqueda hasta su óptimo local. `time_limit` (en segundos, por búsqueda) es solo una
-protección: si se alcanzara, el resultado dejaría de depender solo de la semilla. `config23` usa este algoritmo con los
-operadores del espacio de paradas y para tras 10 generaciones sin mejorar.
+protección: si se alcanzara, el resultado dejaría de depender solo de la semilla. `config23`, la configuración
+recomendada, usa este algoritmo con los operadores del espacio de paradas y para tras 10 generaciones sin mejorar.
 
 En las 120 instancias con 20 semillas, `config23` iguala o mejora el mejor valor conocido en todas (36 nuevos mejores
-valores), alcanza los 59 óptimos probados y su gap medio es −1.0 % (−0.9 % la media de las semillas). En las 48 de 40 y 80
-paradas supera, con el mismo tiempo de cómputo, a los mismos operadores sin cruce, sin población (búsqueda local iterada)
-y sin evolución (multiarranque): Wilcoxon con la corrección de Holm, p < 0.0001 en los tres casos. Para reproducirlo:
+valores), alcanza los 59 óptimos probados y su gap medio es −1.0 % (−0.9 % la media de las semillas). En las 48 de 40 y
+80 paradas supera, con el mismo tiempo de cómputo, a los mismos operadores sin cruce, sin población (búsqueda local
+iterada) y sin evolución (multiarranque): Wilcoxon con la corrección de Holm, p < 0.0001 en los tres casos. Frente a
+`config22`, con el mismo tiempo de cómputo, mejora 47 de las 120 instancias, iguala 69 y empeora 4 (−0.38 % de media,
+p < 0.0001); en la misma máquina tarda 24.1 s de media por corrida y `config22`, 12.7 s. Para reproducirlo:
 ```bash
 python app/main.py --configs 23 --runs 20 --seed 20001 --common-seeds --no-images
 ```

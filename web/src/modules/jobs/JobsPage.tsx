@@ -29,7 +29,8 @@ function progressText(job: Job) {
   }
   const { phase, phases_total: total, generation, max_iter: maxIter } = job.progress
   if (phase == null) return 'preparando…'
-  return `reparto ${phase + 1}/${total ?? 1} · gen. ${generation ?? 0}/${maxIter ?? '?'}`
+  const assignment = (total ?? 1) > 1 ? `reparto ${phase + 1}/${total} · ` : ''
+  return `${assignment}gen. ${generation ?? 0}/${maxIter ?? '?'}`
 }
 
 export function JobsPage() {
