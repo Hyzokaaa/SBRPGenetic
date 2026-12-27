@@ -36,8 +36,8 @@ const GLOSSARY: [string, string][] = [
   ['Lanzamiento', 'Un conjunto de corridas guardado en results/<fecha_hora>, con su manifiesto (código, configuraciones, instancias y semillas) y su summary.csv.'],
   ['Configuración', 'Los operadores y parámetros del algoritmo (config<N>.json).'],
   ['Rejilla', 'Lanzamiento que prueba todas las combinaciones de varios operadores con las mismas semillas para compararlas.'],
-  ['Mejor conocido', 'El menor valor publicado para la instancia (óptimo del MIP, GRASP+VND o la tesis de Pérez Pérez).'],
-  ['Óptimo probado', 'Mejor conocido que se sabe óptimo: lo resolvió el MIP o coincide con una cota inferior.'],
+  ['Mejor conocido', 'El menor valor publicado para la instancia (MIP, GRASP+VND, método exacto, PALS o la tesis de Pérez Pérez).'],
+  ['Óptimo probado', 'Mejor conocido que se sabe óptimo: lo demostró el MIP o el método exacto, o coincide con una cota inferior.'],
   ['Gap', 'Cuánto más larga es nuestra solución que el mejor conocido, en porcentaje. 0 % lo iguala; negativo lo mejora.'],
   ['Factible', 'Solución que cumple todas las restricciones: capacidad, flota, cada estudiante recogido y rutas que salen y vuelven a la escuela.'],
 ]

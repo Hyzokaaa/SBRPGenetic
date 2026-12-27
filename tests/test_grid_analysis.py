@@ -64,4 +64,4 @@ def test_load_reads_unfinished_launches(tmp_path):
                          "execution_time": 2.5})
     runs, factors = grid_analysis.load(tmp_path)
     assert factors == ["crossover_operator"] and runs.loc[0, "crossover_operator"] == "X"
-    assert runs.loc[0, "gap"] == pytest.approx(203.566 / 185.06 - 1)
+    assert runs.loc[0, "gap"] == pytest.approx(203.566 / 184.38 - 1)

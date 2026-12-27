@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from api.services import launches, runs as saved_runs
-from api.services.serialize import clean, quality as quality_row, quartiles, status, versus
+from api.services.serialize import clean, previous_works, quality as quality_row, quartiles, status
 from src.analysis import grid_analysis, report
 
 router = APIRouter()
@@ -34,8 +34,7 @@ def launch_detail(launch_id: str):
     references = report.against_references(table)
     for _, row in report.quality(table).iterrows():
         label = row["configuración"]
-        result["quality"].append({**quality_row(row), "references": [
-            versus(references, label, "grasp_vnd"), versus(references, label, "hill_climbing_2020")]})
+        result["quality"].append({**quality_row(row), "references": previous_works(references, label)})
         result["gap_by_config"].append({"config": label, **quartiles(
             table.loc[table["etiqueta"] == label, "gap_mejor"].tolist())})
     result["quality"].sort(key=lambda item: (item["gap_mean"] is None, item["gap_mean"]))

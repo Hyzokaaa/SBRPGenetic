@@ -9,7 +9,7 @@ from api import settings
 from api.main import create_app
 
 SUMMARY = ["config", "instance", "run", "seed", "value", "feasible", "execution_time"]
-INSTANCES = {"inst1-1s5-25-c25-w5": 141.01, "inst54-7s20-100-c50-w20": 185.06, "inst113-4s80-1600-c25-w5": 4511.55}
+INSTANCES = {"inst1-1s5-25-c25-w5": 141.01, "inst54-7s20-100-c50-w20": 184.38, "inst113-4s80-1600-c25-w5": 4511.55}
 
 
 def write_summary(folder, rows, manifest=None):

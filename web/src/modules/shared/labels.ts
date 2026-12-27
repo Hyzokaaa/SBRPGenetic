@@ -20,5 +20,6 @@ export function operatorLabel(spec: string | null | undefined, labels: Record<st
 /** Fuente del mejor valor conocido (columna source de data/instances/best_known.csv). */
 export const SOURCE_LABELS: Record<string, string> = {
   mip: 'MIP de Schittekat et al. (2013)', grasp_vnd: 'GRASP+VND de Schittekat et al. (2013)',
+  exact_2014: 'método exacto de Kinable et al. (2014)', pals_2020: 'PALS de Calvete et al. (2020)',
   hill_climbing_2020: 'escalada de Pérez Pérez (2020)',
 }

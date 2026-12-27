@@ -20,6 +20,8 @@ const REFERENCE_ROWS: { key: keyof InstanceDetail['references']; label: string; 
   { key: 'lower_bound', label: 'Cota inferior', note: 'Schittekat et al. (2013), generación de columnas' },
   { key: 'mip', label: 'Óptimo del MIP', note: 'CPLEX, 2 h; solo en las instancias pequeñas' },
   { key: 'grasp_vnd', label: 'GRASP+VND', note: 'Schittekat et al. (2013)' },
+  { key: 'exact_2014', label: 'Método exacto', note: 'Kinable et al. (2014), hasta 1 h' },
+  { key: 'pals_2020', label: 'PALS', note: 'Calvete et al. (2020)' },
   { key: 'hill_climbing_2020', label: 'Escalada', note: 'Pérez Pérez (2020)' },
   { key: 'eda_2016', label: 'EDA', note: 'Pérez-Rodríguez y Hernández-Aguirre (2016); no se usa como referencia' },
 ]

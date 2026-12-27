@@ -114,7 +114,7 @@ export interface InstanceGeometry {
   best_known_source: string | null
   fleet: number
   walk_distance: number
-  references: { lower_bound: number | null; mip: number | null; grasp_vnd: number | null; hill_climbing_2020: number | null; eda_2016: number | null }
+  references: Record<'lower_bound' | 'mip' | 'grasp_vnd' | 'exact_2014' | 'pals_2020' | 'hill_climbing_2020' | 'eda_2016', number | null>
 }
 
 export interface InstanceDetail extends InstanceGeometry {

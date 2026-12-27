@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException
 
 from api import settings
 from api.services import launches
-from api.services.serialize import clean, quality as quality_row, quartiles, status, versus
+from api.services.serialize import clean, previous_works, quality as quality_row, quartiles, status
 from src.analysis import report
 
 router = APIRouter()
@@ -36,7 +36,7 @@ def overview():
         "launch": {"id": launch.name, "started": launches.manifest(launch).get("started"),
                    "instances": quality["instances"], "seeds": int(table["corridas"].max()), "runs": quality["runs"]},
         "quality": quality,
-        "references": [versus(references, config, "grasp_vnd"), versus(references, config, "hill_climbing_2020")],
+        "references": previous_works(references, config),
         "instances": instances,
         "gap_by_w": [{"w": w, **quartiles(values)} for w, values in sorted(by_w.items())],
     }

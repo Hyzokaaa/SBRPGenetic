@@ -17,6 +17,8 @@ DECIMALS = 2  # de los valores publicados
 # Diferencias relativas menores que esto se consideran empates
 TIE = 5e-4
 REFERENCES = {"grasp_vnd": "Schittekat et al. (2013), GRASP+VND",
+              "exact_2014": "Kinable et al. (2014), método exacto (1 h)",
+              "pals_2020": "Calvete et al. (2020), PALS",
               "hill_climbing_2020": "Pérez Pérez (2020), escalada",
               "eda_2016": "Pérez-Rodríguez y Hernández-Aguirre (2016), EDA",
               "mip": "Óptimos del MIP de Schittekat et al. (2013)"}
@@ -120,12 +122,13 @@ def new_best_known(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def by_group(table: pd.DataFrame, key: str) -> pd.DataFrame:
-    """Gap y diferencia con Schittekat y con la tesis por grupo de instancias (w, paradas, ...)."""
+    """Gap y diferencia con Schittekat, con PALS y con la tesis por grupo de instancias (w, paradas, ...)."""
     rows = []
     for (label, value), data in table.groupby(["etiqueta", key], sort=False):
         rows.append({"configuración": label, GROUPS[key]: value, "instancias": len(data),
                      "gap_medio_mejor": data["gap_mejor"].mean(),
                      "vs_schittekat": (data["mejor"] / data["grasp_vnd"] - 1).mean(),
+                     "vs_pals": (data["mejor"] / data["pals_2020"] - 1).mean(),
                      "vs_tesis": (data["mejor"] / data["hill_climbing_2020"] - 1).mean(),
                      "tiempo_medio": data["tiempo"].mean()})
     return pd.DataFrame(rows).sort_values(["configuración", GROUPS[key]]).reset_index(drop=True)

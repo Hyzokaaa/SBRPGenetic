@@ -54,6 +54,16 @@ def quality(row) -> dict:
     }
 
 
+# Trabajos anteriores con los que se compara cada configuración en la interfaz, por año
+PREVIOUS_WORKS = ("grasp_vnd", "exact_2014", "pals_2020", "hill_climbing_2020")
+
+
+def previous_works(references, label: str) -> list:
+    """Comparación con cada trabajo anterior que tenga instancias en común con las evaluadas."""
+    compared = [versus(references, label, column) for column in PREVIOUS_WORKS]
+    return [work for work in compared if work["instances"]]
+
+
 def versus(references, label: str, column: str) -> dict:
     """Comparación de una configuración con un trabajo anterior (mejor de las semillas), de report.against_references."""
     name = report.REFERENCES[column]

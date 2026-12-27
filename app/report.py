@@ -82,11 +82,12 @@ def grouped_bars(path, groups, series: dict, title, ylabel, percent_axis=True):
                          color=MUTED, padding=2)
     ax.set_xticks(range(len(groups)), [str(g) for g in groups])
     if percent_axis:
-        ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+        ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     ax.axhline(0, color=MUTED, linewidth=0.8)
     style(ax, title, ylabel)
     if len(series) > 1:
-        ax.legend(frameon=False, fontsize=8, loc="upper left")
+        negative = all(value <= 0 for values in series.values() for value in values if value == value)
+        ax.legend(frameon=False, fontsize=8, loc="lower left" if negative else "upper left")
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -99,7 +100,7 @@ def sorted_gaps(path, table):
         values = sorted(data["gap_mejor"].dropna())
         ax.plot(range(1, len(values) + 1), values, color=SERIES[index % len(SERIES)], linewidth=2, label=label)
     ax.axhline(0, color=MUTED, linewidth=0.8)
-    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     ax.set_xlabel("Instancias ordenadas por gap", color=MUTED, fontsize=9)
     style(ax, "Gap de cada instancia sobre el mejor valor conocido (mejor de las semillas)", "Gap")
     if table["etiqueta"].nunique() > 1:
@@ -144,10 +145,11 @@ def build(folders, output: Path):
         name = f"antecedentes_por_w_{index + 1}.png"
         grouped_bars(output / name, w_values,
                      {"Frente a Schittekat (2013)": list(data["vs_schittekat"]),
+                      "Frente a PALS (2020)": list(data["vs_pals"]),
                       "Frente a la tesis (2020)": list(data["vs_tesis"])},
                      f"{label}: diferencia media frente a los antecedentes (negativo = mejor)", "Diferencia media")
-        figures.append((name, f"{label}: diferencia media con Schittekat y con la tesis de Pérez Pérez por distancia "
-                              "a pie. Por debajo de cero, nuestras soluciones son más cortas."))
+        figures.append((name, f"{label}: diferencia media con Schittekat, con PALS y con la tesis de Pérez Pérez por "
+                              "distancia a pie. Por debajo de cero, nuestras soluciones son más cortas."))
     sorted_gaps(output / "gaps_ordenados.png", table)
     figures.append(("gaps_ordenados.png", "Gap de cada instancia, de menor a mayor: muestra cuántas instancias están "
                                           "en el mejor valor conocido y cuán lejos quedan las demás."))
@@ -164,6 +166,8 @@ def build(folders, output: Path):
              f"el mejor conocido, de {row['instancias']} instancias"),
             ("Óptimos alcanzados", f"{row['óptimos_alcanzados']} / {row['óptimos_probados']}", "óptimos probados"),
             ("Frente a Schittekat", percent(versus("grasp_vnd")), "diferencia media (negativo = mejor)"),
+            ("Frente al exacto", percent(versus("exact_2014")), "Kinable (2014), hasta 1 h por instancia"),
+            ("Frente a PALS", percent(versus("pals_2020")), "Calvete (2020); negativo = mejor"),
             ("Frente a la tesis", percent(versus("hill_climbing_2020")), "diferencia media (negativo = mejor)")]))
 
     sections = []
@@ -189,12 +193,13 @@ def build(folders, output: Path):
             "mejor": "Mejor", "igual": "Igual", "peor": "Peor", "diferencia_media": "Diferencia media",
             "p_wilcoxon": "p (Wilcoxon)"})], figures[1:-1]))
     sections.append(("Por tipo de instancia", [
-        "Gap medio sobre el mejor valor conocido y diferencia media con Schittekat y con la tesis por grupo de "
-        "instancias."], [formatted(frame, {
-            "gap_medio_mejor": percent, "vs_schittekat": percent, "vs_tesis": percent,
+        "Gap medio sobre el mejor valor conocido y diferencia media con Schittekat, con PALS y con la tesis por "
+        "grupo de instancias."], [formatted(frame, {
+            "gap_medio_mejor": percent, "vs_schittekat": percent, "vs_pals": percent, "vs_tesis": percent,
             "tiempo_medio": lambda v: f"{v:.1f} s"}, {
             "configuración": "Configuración", report.GROUPS[key]: report.GROUPS[key], "instancias": "Instancias",
-            "gap_medio_mejor": "Gap medio (mejor)", "vs_schittekat": "Frente a Schittekat", "vs_tesis": "Frente a la tesis",
+            "gap_medio_mejor": "Gap medio (mejor)", "vs_schittekat": "Frente a Schittekat", "vs_pals": "Frente a PALS",
+            "vs_tesis": "Frente a la tesis",
             "tiempo_medio": "Tiempo medio"}) for key, frame in groups.items()], [figures[-1]]))
     sections.append(("Nuevos mejores valores conocidos", [
         "Instancias en que se mejora el mejor valor conocido. Se comprueba que el valor no quede por debajo de la "
@@ -267,7 +272,7 @@ h2 { font-size: 16px; margin: 28px 0 8px; color: var(--accent); }
 h2 span { color: var(--muted); font-weight: 400; margin-right: 6px; }
 p { color: var(--muted); margin: 6px 0 10px; }
 .config { font-weight: 600; margin: 14px 0 6px; }
-.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
 .card { background: var(--card); border-radius: 8px; padding: 10px 12px; break-inside: avoid; }
 .card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
 .card .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0; }

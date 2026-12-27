@@ -24,7 +24,7 @@ def write_launch(folder, config, rows):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    # inst1 tiene óptimo probado 141.01; inst54, mejor conocido 185.06 (sin óptimo); inst113, 4511.55 (tesis)
+    # inst1 tiene óptimo probado 141.01; inst54, mejor conocido 184.38 (sin óptimo); inst113, 4511.55 (tesis)
     write_launch(tmp_path / "20260101_000000", "config23",
                  [("inst1-1s5-25-c25-w5", 141.01), ("inst54-7s20-100-c50-w20", 194.31),
                   ("inst113-4s80-1600-c25-w5", 4400.0)])
@@ -45,11 +45,11 @@ def test_overview_summarizes_the_recommended_config(client):
     assert data["launch"] == {"id": "20260101_000000", "started": None, "instances": 3, "seeds": 2, "runs": 6}
     quality = data["quality"]
     assert (quality["reach_best_known"], quality["new_best"], quality["optimal_reached"]) == (2, 1, 1)
-    assert quality["gap_mean"] == pytest.approx((0 + (194.31 / 185.06 - 1) + (4400 / 4511.55 - 1)) / 3, abs=1e-4)
+    assert quality["gap_mean"] == pytest.approx((0 + (194.31 / 184.38 - 1) + (4400 / 4511.55 - 1)) / 3, abs=1e-4)
     statuses = {item["name"].split("-")[0]: item["status"] for item in data["instances"]}
     assert statuses == {"inst1": "optimal", "inst54": "above", "inst113": "new_best"}
-    assert [reference["name"].split(",")[0] for reference in data["references"]] == ["Schittekat et al. (2013)",
-                                                                                     "Pérez Pérez (2020)"]
+    assert [reference["name"].split(",")[0] for reference in data["references"]] == [
+        "Schittekat et al. (2013)", "Kinable et al. (2014)", "Calvete et al. (2020)", "Pérez Pérez (2020)"]
     assert [group["w"] for group in data["gap_by_w"]] == [5, 20]
 
 

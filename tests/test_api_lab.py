@@ -54,7 +54,7 @@ def test_mutation_and_validation(client):
 
 def test_references_and_batch_estimate(client):
     references = client.get("/api/references").json()
-    assert references["instances"] == 120 and references["optimal"] == 59
+    assert references["instances"] == 120 and references["optimal"] == 68
     assert [item["used"] for item in references["references"]][-1] is False             # el EDA no es referencia
     estimate = client.post("/api/jobs/estimate", json={"type": "batch", "configs": ["config18", "config19"],
                                                        "instances": ["inst1-1s5-25-c25-w5"], "seeds": 3}).json()
