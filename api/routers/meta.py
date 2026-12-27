@@ -34,13 +34,13 @@ def meta():
 REFERENCE_INFO = [
     {"key": "mip", "name": "Óptimos del MIP", "authors": "Schittekat, Kinable, Sörensen, Sevaux, Spieksma y Springael (2013)",
      "detail": "Modelo entero resuelto con CPLEX en 2 h; solo termina en las instancias pequeñas.", "used": True},
-    {"key": "lower_bound", "name": "Cotas inferiores", "authors": "Schittekat et al. (2013)",
+    {"key": "lower_bound", "name": "Cotas inferiores", "authors": "Schittekat et al. (2013) y Kinable et al. (2014)",
      "detail": "Por generación de columnas; si son enteras o coinciden con una solución, prueban el óptimo.", "used": True},
     {"key": "grasp_vnd", "name": "GRASP+VND", "authors": "Schittekat et al. (2013)",
      "detail": "Metaheurística de referencia del benchmark (instancias 1-112).", "used": True},
     {"key": "exact_2014", "name": "Método exacto", "authors": "Kinable, Spieksma y Vanden Berghe (2014)",
-     "detail": "Ramificación y precio, hasta 1 h por instancia (instancias 1-95); demuestra el óptimo si termina antes. "
-               "Valores tomados de la tabla de Calvete et al. (2020).", "used": True},
+     "detail": "Ramificación y precio, hasta 1 h por instancia (instancias 1-95); demuestra el óptimo si termina antes.",
+     "used": True},
     {"key": "pals_2020", "name": "PALS", "authors": "Calvete, Galé, Iranzo y Toth (2020)",
      "detail": "Matheurística con asignación parcial y búsqueda local; mejor de 5 corridas (instancias 1-112).", "used": True},
     {"key": "hill_climbing_2020", "name": "Escalada de mejor ascenso", "authors": "Pérez Pérez (2020), tesis",

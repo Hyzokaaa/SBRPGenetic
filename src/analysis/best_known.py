@@ -5,15 +5,16 @@ Fuentes:
 - Schittekat, Kinable, Sörensen, Sevaux, Spieksma y Springael (2013), "A metaheuristic for the school bus routing
   problem with bus stop selection", EJOR 229(2), Tabla 5: óptimos del MIP (CPLEX, 2 h), cotas inferiores por
   generación de columnas y la solución de su GRASP+VND (instancias 1-112).
-- Kinable, Spieksma y Vanden Berghe (2014), "School bus routing—a column generation approach", ITOR 21: método exacto
-  detenido a 1 h (instancias 1-95). Los valores se toman de la Tabla 1 de Calvete et al. (2020); exact_2014_optimal indica
-  si terminó antes del límite, es decir, si el valor es un óptimo demostrado.
+- Kinable, Spieksma y Vanden Berghe (2014), "School bus routing—a column generation approach", ITOR 21(3), Tabla 2: método
+  exacto detenido a 1 h y cotas inferiores (instancias 1-95); exact_2014_optimal indica si terminó antes del límite, es
+  decir, si el valor es un óptimo demostrado.
 - Calvete, Galé, Iranzo y Toth (2020), "A Partial Allocation Local Search Matheuristic for Solving the School Bus Routing
   Problem with Bus Stop Selection", Mathematics 8(8), 1214, Tabla 1: mejor de 5 corridas de PALS (instancias 1-112).
 - Pérez Pérez (2020), tesis "Una solución para el problema de planificación de rutas de autobuses escolares",
   Tablas 10-12: su escalada de mejor ascenso (ECMA_SSBSR_SpNSFR) y el EDA de Pérez-Rodríguez y
   Hernández-Aguirre (2016). Las instancias 113-120 solo tienen el valor de la escalada.
 
+lower_bound es la mayor de las cotas inferiores publicadas.
 best_known es el mínimo entre el óptimo del MIP, el GRASP+VND, el método exacto, PALS y la escalada; si la cota inferior
 es entera (LB "(i)") es el valor óptimo. optimal indica si ese valor está probado: resuelto por el MIP o por el método
 exacto, cota inferior entera o una solución igual a la cota inferior. source indica de qué trabajo procede. El EDA no se

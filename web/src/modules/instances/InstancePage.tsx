@@ -17,7 +17,7 @@ import type { InstanceDetail, InstanceLaunchResult, RunDetail, RunPage } from '.
 import { GapDots } from './GapDots'
 
 const REFERENCE_ROWS: { key: keyof InstanceDetail['references']; label: string; note?: string }[] = [
-  { key: 'lower_bound', label: 'Cota inferior', note: 'Schittekat et al. (2013), generación de columnas' },
+  { key: 'lower_bound', label: 'Cota inferior', note: 'Schittekat et al. (2013) y Kinable et al. (2014), generación de columnas' },
   { key: 'mip', label: 'Óptimo del MIP', note: 'CPLEX, 2 h; solo en las instancias pequeñas' },
   { key: 'grasp_vnd', label: 'GRASP+VND', note: 'Schittekat et al. (2013)' },
   { key: 'exact_2014', label: 'Método exacto', note: 'Kinable et al. (2014), hasta 1 h' },
