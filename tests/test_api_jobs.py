@@ -72,6 +72,16 @@ def test_invalid_requests_are_rejected(client, body, status):
     assert client.post("/api/jobs", json=body).status_code == status
 
 
+def test_the_population_must_leave_rivals_for_the_last_tournament(client):
+    # config19 elige 2 padres en torneos de 15 y el primer ganador no participa en el segundo: hacen falta 16 individuos
+    body = {**SMALL, "overrides": {"initial_population_size": 15, "max_iter": 1}}
+    response = client.post("/api/jobs", json=body)
+    assert response.status_code == 422 and "al menos 16" in response.json()["detail"]
+    body["overrides"]["initial_population_size"] = 16
+    job = wait(client, client.post("/api/jobs", json=body).json()["id"])["job"]
+    assert job["status"] == "done", job["error"]
+
+
 def test_read_only_mode_forbids_jobs(client, monkeypatch):
     monkeypatch.setenv("SBRP_READ_ONLY", "1")
     assert client.post("/api/jobs", json=SMALL).status_code == 403

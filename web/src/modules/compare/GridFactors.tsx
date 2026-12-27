@@ -35,6 +35,8 @@ export function GridFactors({ settings, onChange, configs }: {
     return operatorLabel(typeof value === 'string' ? value : (value as { name: string }).name, labels)
   }
   const tournament = Number(base.data?.json.tournament_size ?? 0)
+  // Los padres se eligen en torneos sucesivos sin repetir ganador, así que el último necesita rivales suficientes
+  const minimum = Math.max(4, tournament + Number(base.data?.json.number_of_selected_solutions ?? 1) - 1)
 
   return (
     <div className="space-y-4">
@@ -45,14 +47,14 @@ export function GridFactors({ settings, onChange, configs }: {
           </select>
         </Field>
         <Field label="Población">
-          <NumberInput min={Math.max(4, tournament)} max={1000} value={settings.population} onChange={(population) => onChange({ ...settings, population })} />
+          <NumberInput min={minimum} max={1000} value={settings.population} onChange={(population) => onChange({ ...settings, population })} />
         </Field>
         <Field label="Generaciones">
           <NumberInput min={1} max={1000} value={settings.maxIter} onChange={(maxIter) => onChange({ ...settings, maxIter })} />
         </Field>
         <p className="pb-2 text-xs text-muted">
           Todas las combinaciones usan el mismo presupuesto y ninguna se detiene por estancamiento.
-          {tournament > 0 && ` La población debe ser al menos el tamaño del torneo (${tournament}).`}
+          {tournament > 0 && ` Con el torneo de ${tournament}, la población debe ser de al menos ${minimum}.`}
         </p>
       </div>
       <div className="divide-y divide-line-soft rounded-lg border border-line-soft">

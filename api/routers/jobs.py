@@ -68,10 +68,13 @@ class GridRequest(BaseModel):
 
 
 def check_population(config: str, population: Optional[int]):
-    """La selección por torneo necesita al menos tantos individuos como el tamaño del torneo."""
-    tournament = catalog.read_config(config).get("tournament_size")
-    if population is not None and tournament and population < tournament:
-        raise HTTPException(422, f"La población ({population}) debe ser al menos el tamaño del torneo de {config} ({tournament}).")
+    """Los padres se eligen en torneos sucesivos sin repetir ganador: el último necesita rivales suficientes."""
+    data = catalog.read_config(config)
+    tournament = data.get("tournament_size")
+    needed = tournament + (data.get("number_of_selected_solutions") or 1) - 1 if tournament else 0
+    if population is not None and population < needed:
+        raise HTTPException(422, f"La población ({population}) es demasiado pequeña: con el torneo de {config} "
+                                 f"({tournament}) hacen falta al menos {needed} individuos.")
 
 
 def validate_grid(body: GridRequest) -> tuple:

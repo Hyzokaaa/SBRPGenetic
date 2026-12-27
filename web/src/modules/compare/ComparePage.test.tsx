@@ -63,7 +63,8 @@ describe('ComparePage', () => {
       'GET /api/operators': { defaults: {}, families: {
         crossover: [{ name: 'BCRC_CROSSOVER_OPERATOR_SBRP', label: 'BCRC' }, { name: 'EAX_CROSSOVER_OPERATOR_SBRP', label: 'EAX' }],
         mutation: [{ name: 'RELOCATE_MUTATION_OPERATOR_SBRP', label: 'Reubicar parada' }] } },
-      'GET /api/configs/config19': { ...config(19, 0.0182), json: { crossover_operator: 'BCRC_CROSSOVER_OPERATOR_SBRP', tournament_size: 15 },
+      'GET /api/configs/config19': { ...config(19, 0.0182), json: { crossover_operator: 'BCRC_CROSSOVER_OPERATOR_SBRP', tournament_size: 15,
+        number_of_selected_solutions: 2 },
         base: 'config19', differences: [], results: [] },
     })
     renderPage(<ComparePage />, '/comparar?modo=rejilla', '/comparar')
@@ -71,6 +72,7 @@ describe('ComparePage', () => {
     await userEvent.click(await within(crossover).findByRole('button', { name: 'BCRC' }))
     await userEvent.click(within(crossover).getByRole('button', { name: 'EAX' }))
     expect(screen.getByText('2 combinaciones × 3 instancias × 2 semillas')).toBeInTheDocument()
+    expect(screen.getByText(/la población debe ser de al menos 16/)).toBeInTheDocument()
     expect(screen.getAllByText('fijo: el de por defecto').length).toBeGreaterThan(0)       // mutación: config19 no la define aquí
     await userEvent.click(screen.getByRole('button', { name: 'Lanzar la rejilla (12 corridas)' }))
     expect(lastBody(api, '/api/jobs')).toMatchObject({ type: 'grid', base: 'config19', seeds: 2, population: 100, max_iter: 50,
